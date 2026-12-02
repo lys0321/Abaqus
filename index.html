@@ -657,6 +657,13 @@ html,body { overflow-x:clip; }
 .analysis-panel .scrub-row { margin-top:12px; }
 .analysis-panel .field input[type="range"] { height:auto; }
 #stress-canvas[data-picking] { cursor:crosshair; }
+#inspection-chart,#frame-chart { cursor:crosshair; }
+.inspection-controls { margin-bottom:10px; align-items:start; }
+.inspection-table { margin-top:12px; max-height:300px; overflow:auto; }
+.inspection-table th,.inspection-table td { white-space:nowrap; }
+.inspection-table tr[data-status="out"] td:last-child,.inspection-table tr[data-status="extra"] td:last-child { color:var(--peak); }
+.inspection-controls .field input[type="range"] { height:auto; }
+.inspection-legend { display:flex; align-items:center; gap:8px 14px; flex-wrap:wrap; }
 @media (max-width:680px) {
   .tool-links button { min-height:34px; padding-inline:7px; }
   .measurement-row { flex-basis:100%; }
@@ -700,6 +707,7 @@ html,body { overflow-x:clip; }
         <button type="button" data-tool="gap-title">周向间距图</button>
         <button type="button" data-tool="study-title">孔数方案</button>
         <button type="button" data-tool="omission-title">单孔缺装复核</button>
+        <button type="button" data-tool="inspection-title">加工孔位检验</button>
       </nav>
       <div class="bench layout-bench">
         <div>
@@ -896,6 +904,44 @@ html,body { overflow-x:clip; }
             <p class="note">几何中心按孔位坐标平均计算。十字标注原中心，圆圈标注缺装后的中心。</p>
           </div>
         </div>
+      </section>
+      <section class="sheet tool-panel" aria-labelledby="inspection-title">
+        <div class="section-head"><h2 id="inspection-title">加工孔位检验</h2><div class="group">
+          <button class="button" type="button" id="inspection-template">下载实测模板</button>
+          <button class="button" type="button" id="inspection-demo">演示检查</button>
+          <button class="button primary" type="button" id="inspection-import">导入实测 CSV</button>
+        </div></div>
+        <input type="file" id="inspection-file" accept=".csv,text/csv" hidden>
+        <p class="note" id="inspection-source" role="status">按孔圈中心为原点、与设计一致的 X/Y 方向填写实测孔心。</p>
+        <div class="instrument-split">
+          <div>
+            <canvas class="module-chart" id="inspection-chart" role="img" aria-label="加工孔心偏差矢量图，点击计划孔定位"></canvas>
+            <p class="note inspection-legend">空心点为设计孔心，箭头指向实测偏移。箭头使用所选倍率。</p>
+          </div>
+          <div>
+            <div class="fields inspection-controls">
+              <label class="field">孔心偏差上限（mm）<input id="inspection-tolerance" type="number" min="0.000001" max="100" step="any" placeholder="填入试验要求"></label>
+              <label class="field">箭头倍率<select id="inspection-scale"><option value="1">1×</option><option value="20">20×</option><option value="80" selected>80×</option><option value="200">200×</option></select></label>
+            </div>
+            <dl class="kpi-trio">
+              <div><dt>已测计划孔</dt><dd><output id="inspection-matched">—</output></dd></div>
+              <div><dt>超限孔</dt><dd><output id="inspection-out">—</output></dd></div>
+              <div><dt>最大孔心偏差</dt><dd><output id="inspection-max">—</output></dd></div>
+            </dl>
+            <label class="field">查看孔号<select id="inspection-hole" disabled></select></label>
+            <button class="button" type="button" id="inspection-peak" disabled>定位最大偏差</button>
+            <p class="note" id="inspection-reading"></p>
+            <p class="note">偏差为平面孔心距离 √(ΔX² + ΔY²)。上限由试验方案提供。</p>
+          </div>
+        </div>
+        <div class="section-head">
+          <label class="field">表格筛选<select id="inspection-filter"><option value="all">全部孔</option><option value="action">超限、漏测和非计划孔</option></select></label>
+          <button class="button" type="button" id="inspection-export" disabled>导出检验 CSV</button>
+        </div>
+        <div class="inspection-table" id="inspection-detail" hidden><table>
+          <thead><tr><th scope="col">孔号</th><th scope="col">ΔX mm</th><th scope="col">ΔY mm</th><th scope="col">偏差 mm</th><th scope="col">状态</th></tr></thead>
+          <tbody id="inspection-rows"></tbody>
+        </table></div>
       </section>
     </section>
 
@@ -1129,6 +1175,7 @@ html,body { overflow-x:clip; }
       </header>
       <nav class="tool-links" aria-label="当前工作区工具">
         <button type="button" data-tool="history-title">S33 云图</button>
+        <button type="button" data-tool="frame-title">作业逐帧 S33</button>
         <button type="button" data-tool="archive-compare-title">并排对照</button>
         <button type="button" data-tool="replay-title">采集回放</button>
         <button type="button" data-tool="hold-title">保压复核</button>
@@ -1164,10 +1211,33 @@ html,body { overflow-x:clip; }
           <section class="group" aria-label="结果下载">
             <a class="button primary" id="archive-download" download hidden>下载 PNG <span aria-hidden="true">↓</span></a>
             <a class="button" id="download-odb" download hidden>下载 ODB <span aria-hidden="true">↓</span></a>
+            <button class="button" type="button" id="frame-jump" hidden>查看逐帧 S33</button>
             <button class="button" type="button" id="archive-inspect">放大核对历史图</button>
           </section>
         </aside>
       </div>
+      <section class="sheet tool-panel" aria-labelledby="frame-title">
+        <div class="section-head"><h2 id="frame-title">作业逐帧 S33</h2><button class="button" type="button" id="frame-export" disabled>导出帧统计 CSV</button></div>
+        <p class="note" id="frame-note" role="status">打开新版求解作业，查看 LOAD 步中有 S33 数据的帧。</p>
+        <div id="frame-data" hidden>
+          <div class="instrument-split">
+            <div><canvas class="module-chart" id="frame-chart" role="img" aria-label="LOAD 步逐帧的 S33 最小值和最大值"></canvas>
+              <div class="series-legend"><span>S33 最小值</span><span>S33 最大值</span></div>
+              <label class="field">帧游标<input type="range" id="frame-scrub" min="0" max="0" value="0"></label>
+            </div>
+            <div>
+              <dl class="kpi-trio">
+                <div><dt>帧 / 增量</dt><dd><output id="frame-index">—</output></dd></div>
+                <div><dt>最小 S33</dt><dd><output id="frame-min">—</output></dd></div>
+                <div><dt>最大 S33</dt><dd><output id="frame-max">—</output></dd></div>
+              </dl>
+              <button class="button" type="button" id="frame-peak">定位绝对峰值帧</button>
+              <p class="note" id="frame-reading"></p>
+            </div>
+          </div>
+          <p class="note">纵轴为积分点原值，正值拉、负值压。横轴为静力 LOAD 步时间。上方云图显示末帧、采用 75% 节点平均。</p>
+        </div>
+      </section>
       <section class="sheet tool-panel" aria-labelledby="archive-compare-title">
         <div class="section-head"><h2 id="archive-compare-title">历史云图并排核对</h2><button class="button" type="button" id="toggle-archive-compare" aria-expanded="false" aria-controls="archive-compare">展开对照</button></div>
         <div id="archive-compare" hidden>
@@ -1337,6 +1407,8 @@ html,body { overflow-x:clip; }
           <label><input type="checkbox" id="review-use-trace" checked>纳入当前采集回放及保压分析</label>
           <label><input type="checkbox" id="review-use-repeat">纳入两次压力采集对照</label>
           <label><input type="checkbox" id="review-use-path">纳入双点应力测线</label>
+          <label><input type="checkbox" id="review-use-inspection">纳入加工孔位检验</label>
+          <label><input type="checkbox" id="review-use-frames">纳入作业逐帧 S33</label>
           <label><input type="checkbox" id="review-use-archive">附上当前选中的 Abaqus 历史图</label>
           <label><input type="checkbox" id="review-use-holes" checked>附上孔位明细</label>
         </div>
@@ -2302,6 +2374,7 @@ function queuePaint() {
       paintSpacing();
       paintStudy();
       paintOmission();
+      paintInspection();
     }
     if (!$('stress').hidden) {
       if (activeEstimate) renderStress(activeModel,activeLayout,activeEstimate);
@@ -2322,7 +2395,7 @@ function queuePaint() {
       paintSensors();
     }
     if (!$('scenarios').hidden) paintTrialCompare();
-    if (!$('history').hidden) { renderTrace(); renderHold(); paintRepeat(); }
+    if (!$('history').hidden) { renderTrace(); renderHold(); paintRepeat(); paintFrames(); }
   });
 }
 function refreshEstimate() {
@@ -2357,6 +2430,7 @@ function refreshModel() {
     renderInstallation();
     syncBolts(null);
     syncStudyGeometry();
+    refreshInspection();
     renderSensorTable();
     renderScenarioDelta();
     for (const id of [
@@ -2379,6 +2453,7 @@ function refreshModel() {
   renderInstallation();
   syncBolts(activeLayout);
   syncStudyGeometry();
+  refreshInspection();
   renderStudyTable();
   renderSensorTable();
   scheduleDraft();
@@ -2481,6 +2556,7 @@ function showArchive() {
   $('download-odb').hidden = true;
   $('archive-back').hidden = true;
   $('history-selectors').hidden = false;
+  $('frame-jump').hidden = true;
   renderArchiveImage({
     url: embeddedImage(component.asset), caption: component.label,
     min: component.legend_min_mpa, max: component.legend_max_mpa,
@@ -2490,6 +2566,7 @@ function showArchive() {
 }
 
 function showSimulation(result) {
+  setFrameResult(result);
   $('history-title').textContent = '本次 Abaqus 求解 / Z 向正应力 S33';
   $('archive-conditions').textContent = '节点平均阈值 ' + result.averaging_threshold_percent +
     '%。图示绝对峰值 ' + formatStress(result.peak_mpa) + ' MPa。';
@@ -2499,6 +2576,7 @@ function showSimulation(result) {
   odbLink.hidden = false;
   $('archive-back').hidden = false;
   $('history-selectors').hidden = true;
+  $('frame-jump').hidden = false;
   renderArchiveImage({
     url: result.s33_url, caption: '当前作业的 S33 云图',
     min: formatStress(result.legend_min_mpa), max: formatStress(result.legend_max_mpa),
@@ -4902,6 +4980,316 @@ $('omission-export').addEventListener('click',() => {
       ...[row.incoming,row.outgoing,row.merged,row.maximum,row.eccentricity,row.shift].map(value=>value.toFixed(4))]));
 });
 
+const inspectionLabels = {pending:'待设上限',ok:'范围内',out:'超限',missing:'漏测',extra:'非计划孔'};
+const inspectionInput = $('inspection-file'), inspectionHole = $('inspection-hole');
+let inspectionSet, inspectionResults, inspectionNotice, inspectionReading = 0;
+let inspectionHits = [], inspectionPaint;
+
+function inspectionSignature() {
+  return activeLayout && JSON.stringify(activeLayout.holes.map(({id,x,y})=>[id,x,y]));
+}
+
+function readInspection(csv,planned) {
+  const [header,...lines] = csv.trim().split(/\r?\n/).filter(line=>line.trim());
+  const fields = header?.split(',').map(cell=>cell.trim().replace(/^"|"$/g,'').toLowerCase());
+  const accepted = ['hole_id','nominal_x_mm','nominal_y_mm','measured_x_mm','measured_y_mm'];
+  const reference = fields?.includes('nominal_x_mm') || fields?.includes('nominal_y_mm');
+  if (!fields || new Set(fields).size!==fields.length || fields.some(field=>!accepted.includes(field)) ||
+      !['hole_id','measured_x_mm','measured_y_mm',...(reference?['nominal_x_mm','nominal_y_mm']:[])].every(field=>fields.includes(field))) {
+    throw new Error('需要 hole_id、measured_x_mm、measured_y_mm 三列，设计坐标列可随模板保留。');
+  }
+  if (!lines.length || lines.length>999) throw new Error('文件需包含 1–999 行孔位。');
+  const measured = new Map();
+  for (const [i,line] of lines.entries()) {
+    const cells = line.split(',').map(cell=>cell.trim().replace(/^"|"$/g,''));
+    const idText = cells[fields.indexOf('hole_id')], id = Number(idText)-1;
+    const values = names=>names.map(name=>cells[fields.indexOf(name)]);
+    if (cells.length!==fields.length || !/^\d{1,3}$/.test(idText) || id<0 || measured.has(id)) {
+      throw new Error('第 '+(i+2)+' 行列数无效、孔号无效或重复。');
+    }
+    const [x,y] = values(['measured_x_mm','measured_y_mm']);
+    const coordinate = text=>/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(text) && Math.abs(Number(text))<=12000;
+    if ((x!=='' || y!=='') && (!coordinate(x) || !coordinate(y))) {
+      throw new Error('第 '+(i+2)+' 行需同时填写有效的实测 X、Y，或将两项留空。');
+    }
+    if (reference) {
+      const nominal = planned.get(id), [nx,ny] = values(['nominal_x_mm','nominal_y_mm']);
+      if ((nx || ny) && (!nominal || !coordinate(nx) || !coordinate(ny) ||
+          Math.abs(nominal.x-Number(nx))>1e-5 || Math.abs(nominal.y-Number(ny))>1e-5)) {
+        throw new Error('第 '+(i+2)+' 行模板中的设计坐标与当前方案不一致。');
+      }
+    }
+    measured.set(id,x===''?null:[Number(x),Number(y)]);
+  }
+  return measured;
+}
+
+function refreshInspection() {
+  const signature = inspectionSignature();
+  const applicable = Boolean(signature && inspectionSet?.signature===signature);
+  const limitInput = $('inspection-tolerance');
+  const value = readNumber('inspection-tolerance');
+  const tolerance = Number.isFinite(value) && limitInput.checkValidity() ? value : null;
+  const before = inspectionHole.value;
+  inspectionResults = null;
+  $('inspection-template').disabled = $('inspection-demo').disabled = $('inspection-import').disabled = !signature;
+  $('inspection-source').textContent = inspectionNotice || (applicable ?
+    inspectionSet.name+' · '+(inspectionSet.demo?'演示数据，使用示例上限。':'已载入当前布孔方案的记录。') :
+    inspectionSet ? '当前孔位已改变。请载入对应方案的测量文件，或恢复原孔位。' :
+    '按孔圈中心为原点、与设计一致的 X/Y 方向填写实测孔心。');
+  if (applicable) {
+    const planned = new Set(activeLayout.ids);
+    const rows = activeLayout.holes.map(({id,x,y})=>{
+      const measured = inspectionSet.points.get(id);
+      if (!measured) return {id,x,y,status:'missing'};
+      const dx = measured[0]-x, dy = measured[1]-y, distance = Math.hypot(dx,dy);
+      const status = tolerance===null?'pending':distance<=tolerance+1e-9?'ok':'out';
+      return {id,x,y,measured,dx,dy,distance,status};
+    });
+    for (const [id,measured] of inspectionSet.points) {
+      if (measured && !planned.has(id)) rows.push({id,measured,status:'extra'});
+    }
+    const matched = rows.filter(row=>row.distance!==undefined);
+    const out = rows.filter(row=>row.status==='out').length;
+    const missing = rows.filter(row=>row.status==='missing').length;
+    const extra = rows.filter(row=>row.status==='extra').length;
+    inspectionResults = {rows,tolerance,matched:matched.length,out,missing,extra,
+      max:matched.length?Math.max(...matched.map(row=>row.distance)):null};
+  }
+  const result = inspectionResults;
+  $('inspection-export').disabled = inspectionHole.disabled = !result;
+  $('inspection-peak').disabled = !result?.matched;
+  inspectionHole.replaceChildren(...(result?.rows??[]).map(row=>new Option('孔 '+holeId(row.id),row.id)));
+  if (result?.rows.some(row=>String(row.id)===before)) inspectionHole.value = before;
+  $('inspection-matched').textContent = result ? result.matched+' / '+activeLayout.ids.length : '—';
+  $('inspection-out').textContent = result ? (tolerance===null?'待设上限':result.out+' 个') : '—';
+  $('inspection-max').textContent = result?.max!=null ? decimal(result.max,4)+' mm' : '—';
+  if (result && !inspectionNotice) $('inspection-source').textContent +=
+    ' 漏测 '+result.missing+' 个，非计划孔 '+result.extra+' 个。';
+  renderInspectionTable();
+  queuePaint();
+}
+
+function renderInspectionTable() {
+  const result = inspectionResults;
+  $('inspection-detail').hidden = !result;
+  const onlyIssues = $('inspection-filter').value==='action';
+  const rows = result?.rows.filter(row=>!onlyIssues || ['out','missing','extra'].includes(row.status)) ?? [];
+  if (onlyIssues) rows.sort((a,b)=>(b.distance??-1)-(a.distance??-1));
+  const selected = Number(inspectionHole.value);
+  $('inspection-rows').replaceChildren(...rows.map(row=>{
+    const tr = document.createElement('tr');
+    tr.dataset.status = row.status;
+    tr.classList.toggle('selected',row.id===selected);
+    const cell = tr.insertCell();
+    const button = document.createElement('button');
+    button.className = 'hole-button';
+    button.type = 'button';
+    button.textContent = holeId(row.id);
+    button.dataset.inspectionId = row.id;
+    cell.append(button);
+    for (const value of [row.dx,row.dy,row.distance]) tr.insertCell().textContent = value===undefined?'—':decimal(value,4);
+    tr.insertCell().textContent = inspectionLabels[row.status];
+    return tr;
+  }));
+  const row = result?.rows.find(item=>item.id===selected);
+  $('inspection-reading').textContent = !row ? '' : '孔 '+holeId(row.id)+' · '+inspectionLabels[row.status]+
+    (row.measured?' · 实测 X '+decimal(row.measured[0],4)+' / Y '+decimal(row.measured[1],4)+' mm':'');
+  if (result && !rows.length) {
+    $('inspection-rows').insertRow().insertCell().textContent = result.tolerance===null?'未设置偏差上限。':'当前没有超限、漏测或非计划孔。';
+  }
+}
+
+function paintInspection() {
+  const canvas = $('inspection-chart'), rect = canvas.getBoundingClientRect();
+  const selected = inspectionHole.value, magnify = Number($('inspection-scale').value);
+  const key = [rect.width,rect.height,window.devicePixelRatio,selected,magnify].join('|');
+  if (inspectionPaint?.key===key && inspectionPaint?.result===inspectionResults) return;
+  inspectionPaint = {key,result:inspectionResults};
+  const {context,width,height} = prepareCanvas(canvas);
+  inspectionHits = [];
+  if (!inspectionResults || width<75 || height<75) {
+    plotText(context,'导入孔位实测记录，查看偏差',width/2,height/2,{align:'center'});
+    return;
+  }
+  const scale = Math.min((width-44)/activeModel.ringL,(height-44)/activeModel.ringW);
+  const project = (x,y)=>[width/2+x*scale,height/2-y*scale];
+  path(context,rectangle(activeModel.ringL,activeModel.ringW).map(([x,y])=>project(x,y)),{stroke:color('strong-line')});
+  const styles = {ok:'data-secondary',out:'peak',pending:'mint',missing:'quiet'};
+  for (const row of inspectionResults.rows) {
+    if (row.status==='extra') continue;
+    const [x,y] = project(row.x,row.y), active = row.id===Number(selected);
+    inspectionHits.push({id:row.id,x,y});
+    const tint = color(styles[row.status]);
+    context.beginPath();
+    context.arc(x,y,active?5.5:3,0,Math.PI*2);
+    context.strokeStyle = tint;
+    context.lineWidth = active?2:1.2;
+    context.stroke();
+    if (!row.distance) continue;
+    const vx = row.dx*scale*magnify, vy = -row.dy*scale*magnify;
+    const u = x+vx, v = y+vy;
+    const size = Math.hypot(vx,vy);
+    const head = Math.min(5,size*.6), angle = Math.atan2(vy,vx);
+    path(context,[[x,y],[u,v]],{stroke:tint,line:active?2.4:1.2,close:false});
+    path(context,[[u-head*Math.cos(angle-.5),v-head*Math.sin(angle-.5)],[u,v],
+      [u-head*Math.cos(angle+.5),v-head*Math.sin(angle+.5)]],{stroke:tint,line:active?2:1.2,close:false});
+  }
+}
+
+function selectInspection(id) {
+  inspectionHole.value = String(id);
+  for (const button of $('inspection-rows').querySelectorAll('[data-inspection-id]')) {
+    button.closest('tr').classList.toggle('selected',button.dataset.inspectionId===inspectionHole.value);
+  }
+  const row = inspectionResults?.rows.find(item=>item.id===id);
+  $('inspection-reading').textContent = !row ? '' : '孔 '+holeId(row.id)+' · '+inspectionLabels[row.status]+
+    (row.measured?' · 实测 X '+decimal(row.measured[0],4)+' / Y '+decimal(row.measured[1],4)+' mm':'');
+  queuePaint();
+}
+
+$('inspection-template').addEventListener('click',()=>{
+  flushModelRefresh();
+  if (activeLayout) offerCsv('孔位实测模板','hole_id,nominal_x_mm,nominal_y_mm,measured_x_mm,measured_y_mm',
+    activeLayout.holes.map(({id,x,y})=>[holeId(id),x,y,'','']));
+});
+$('inspection-demo').addEventListener('click',()=>{
+  flushModelRefresh();
+  if (!activeLayout) return;
+  inspectionReading++;
+  const offsets = [[.1,-.2],[.6,.35],[-.18,.15],[-.4,.28]];
+  const points = new Map(activeLayout.holes.map(({id,x,y},i)=>{
+    const [dx,dy] = offsets[i%offsets.length];
+    return [id,i%9===8?null:[x+dx,y+dy]];
+  }));
+  inspectionSet = {points,signature:inspectionSignature(),name:'演示实测坐标',demo:true};
+  inspectionNotice = null;
+  $('inspection-tolerance').value = '.5';
+  refreshInspection();
+});
+$('inspection-import').addEventListener('click',()=>inspectionInput.click());
+inspectionInput.addEventListener('change',async()=>{
+  const file = inspectionInput.files[0];
+  inspectionInput.value = '';
+  if (!file) return;
+  flushModelRefresh();
+  const signature = inspectionSignature(), ticket = ++inspectionReading;
+  try {
+    if (!signature) throw new Error('请先生成计划孔位。');
+    if (file.size>256*1024) throw new Error('文件不得超过 256 KiB。');
+    const content = await file.text();
+    if (ticket!==inspectionReading) return;
+    flushModelRefresh();
+    if (signature!==inspectionSignature()) throw new Error('孔位在导入期间变更，请重新导入。');
+    const planned = new Map(activeLayout.holes.map(hole=>[hole.id,hole]));
+    const points = readInspection(content,planned);
+    if (inspectionSet?.demo) $('inspection-tolerance').value = '';
+    inspectionSet = {points,signature,name:file.name,demo:false};
+    inspectionNotice = null;
+  } catch(error) {
+    if (ticket!==inspectionReading) return;
+    inspectionNotice = '导入失败。'+error.message;
+  }
+  refreshInspection();
+});
+$('inspection-tolerance').addEventListener('input',refreshInspection);
+$('inspection-filter').addEventListener('change',renderInspectionTable);
+$('inspection-scale').addEventListener('change',queuePaint);
+inspectionHole.addEventListener('change',()=>selectInspection(Number(inspectionHole.value)));
+$('inspection-peak').addEventListener('click',()=>{
+  if (!inspectionResults?.matched) return;
+  const row = inspectionResults.rows.find(item=>item.distance===inspectionResults.max);
+  selectInspection(row.id);
+  const selected = $('inspection-rows').querySelector('tr.selected');
+  if (selected) {
+    const container = $('inspection-detail');
+    container.scrollTop += selected.getBoundingClientRect().top-container.getBoundingClientRect().top-
+      container.querySelector('thead').getBoundingClientRect().height;
+  }
+});
+$('inspection-rows').addEventListener('click',event=>{
+  const button = event.target.closest('[data-inspection-id]');
+  if (button) selectInspection(Number(button.dataset.inspectionId));
+});
+$('inspection-chart').addEventListener('click',event=>{
+  const rect = event.currentTarget.getBoundingClientRect();
+  const x = event.clientX-rect.left, y = event.clientY-rect.top;
+  const hit = inspectionHits.reduce((closest,row)=>Math.hypot(x-row.x,y-row.y)<closest.distance?
+    {id:row.id,distance:Math.hypot(x-row.x,y-row.y)}:closest,{distance:16});
+  if (hit.id!==undefined) selectInspection(hit.id);
+});
+$('inspection-export').addEventListener('click',()=>{
+  flushModelRefresh();
+  if (!inspectionResults) return;
+  const {rows,tolerance} = inspectionResults;
+  offerCsv('加工孔位检验','hole_id,nominal_x_mm,nominal_y_mm,measured_x_mm,measured_y_mm,dx_mm,dy_mm,deviation_mm,limit_mm,status,source_type',
+    rows.map(({id,x,y,measured,dx,dy,distance,status})=>
+      [holeId(id),x,y,measured?.[0],measured?.[1],dx,dy,distance,tolerance,status,inspectionSet.demo?'demo':'measurement']));
+});
+
+const frameScrub = $('frame-scrub');
+let frameResult, framePainted, frameChartFrame;
+
+function setFrameResult(job) {
+  const frames = Array.isArray(job.load_frames) ? job.load_frames.filter(frame=>
+    ['frame_index','increment','step_time','min_mpa','max_mpa','value_count'].every(key=>Number.isFinite(frame?.[key])) &&
+    frame.value_count>0 && frame.min_mpa<=frame.max_mpa
+  ) : [];
+  const empty = frames.length===0;
+  frameResult = empty ? null : {job,frames,series:[
+    {points:frames.map(frame=>[frame.step_time,frame.min_mpa]),tint:color('mint')},
+    {points:frames.map(frame=>[frame.step_time,frame.max_mpa]),tint:color('data-secondary'),dash:[6,4]},
+  ]};
+  frameScrub.max = String(Math.max(0,frames.length-1));
+  frameScrub.value = frameScrub.max;
+  frameScrub.disabled = frames.length<2;
+  $('frame-data').hidden = $('frame-export').disabled = empty;
+  $('frame-note').textContent = empty ? '所选作业未附逐帧数据。新版求解会随结果保存 LOAD 步统计。' :
+    '作业 '+job.job_id+' · '+job.odb_name+' · 含 S33 的帧 '+frames.length+' / '+(job.load_frame_count||frames.length)+'。';
+  queuePaint();
+}
+
+function paintFrames() {
+  if (!frameResult) return;
+  const canvas = $('frame-chart');
+  const {width,height} = canvas.getBoundingClientRect(), index = Number(frameScrub.value);
+  const key = [width,height,index,window.devicePixelRatio].join('|');
+  if (framePainted?.result===frameResult && framePainted?.key===key) return;
+  framePainted = {result:frameResult,key};
+  const row = frameResult.frames[index];
+  $('frame-index').textContent = row.frame_index+' / '+row.increment;
+  $('frame-min').textContent = formatStress(row.min_mpa)+' MPa';
+  $('frame-max').textContent = formatStress(row.max_mpa)+' MPa';
+  $('frame-reading').textContent = 'LOAD 步时间 '+decimal(row.step_time,6)+'，S33 值 '+decimal(row.value_count,0)+' 个。';
+  frameChartFrame = chart(canvas,frameResult.series,{xUnit:'LOAD 步时间',cursor:row.step_time});
+}
+
+frameScrub.addEventListener('input',queuePaint);
+$('frame-peak').addEventListener('click',()=>{
+  if (!frameResult) return;
+  const peak = frame=>Math.max(Math.abs(frame.min_mpa),Math.abs(frame.max_mpa));
+  const index = frameResult.frames.reduce((best,frame,i)=>peak(frame)>peak(frameResult.frames[best])?i:best,0);
+  frameScrub.value = String(index);
+  queuePaint();
+});
+$('frame-chart').addEventListener('click',event=>{
+  if (!frameResult || !frameChartFrame) return;
+  const {frames} = frameResult;
+  const {left,right} = frameChartFrame;
+  const x = event.clientX-event.currentTarget.getBoundingClientRect().left;
+  const time = frames[0].step_time+(frames.at(-1).step_time-frames[0].step_time)*(x-left)/(right-left);
+  const i = frames.reduce((best,frame,index)=>Math.abs(frame.step_time-time)<Math.abs(frames[best].step_time-time)?index:best,0);
+  frameScrub.value = String(i);
+  queuePaint();
+});
+$('frame-jump').addEventListener('click',()=>showTool(document.querySelector('[data-tool="frame-title"]')));
+$('frame-export').addEventListener('click',()=>{
+  if (!frameResult) return;
+  const {job,frames} = frameResult;
+  offerCsv('LOAD-S33-'+job.job_id,'frame_index,increment,step_time,min_s33_mpa,max_s33_mpa,value_count',
+    frames.map(row=>[row.frame_index,row.increment,row.step_time,row.min_mpa,row.max_mpa,row.value_count]));
+});
+
 let study=null, studyVersion=0, studyGeometryKey=null, studyHits=[];
 let meshStudy=null, meshStudyVersion=0;
 
@@ -5387,6 +5775,26 @@ function buildReview() {
       ['最大绝对差',formatStress(Math.abs(peak[3]))+' MPa，位于 '+decimal(peak[0],3)+' s'],
     ])+'<img alt="两次压力采集对照" src="'+reportPlot(repeatSeries(repeatResult),'共同时间 / s','MPa')+'"></section>');
   }
+  if ($('review-use-inspection').checked && inspectionResults) {
+    const {rows,tolerance,matched,out,missing,extra} = inspectionResults;
+    const cell = value=>value===undefined?'—':decimal(value,4);
+    contents.push('<section><h2>加工孔位检验</h2><p>'+escaped(inspectionSet.name+
+      (inspectionSet.demo?' · 演示数据':' · 实测导入'))+'</p><p>'+escaped(
+      '偏差上限 '+(tolerance===null?'未设置':decimal(tolerance,6)+' mm')+'，已测 '+matched+
+      '，超限 '+(tolerance===null?'待评定':out)+'，漏测 '+missing+'，非计划孔 '+extra+'。')+'</p>'+
+      reportTable(['孔号','ΔX mm','ΔY mm','偏差 mm','状态'],rows.map(row=>[
+        holeId(row.id),cell(row.dx),cell(row.dy),cell(row.distance),inspectionLabels[row.status],
+      ]))+'</section>');
+  }
+  if ($('review-use-frames').checked && frameResult) {
+    const {job,series,frames} = frameResult;
+    contents.push('<section><h2>作业逐帧 S33</h2><p>'+escaped(
+      '作业 '+job.job_id+' · '+job.odb_name+' · LOAD 步积分点统计，正值拉、负值压。')+'</p>'+
+      '<img alt="逐帧 S33 最小值和最大值" src="'+reportPlot(series,'LOAD 步时间','MPa')+'">'+
+      reportTable(['帧','增量','步时间','最小 MPa','最大 MPa','积分点值数量'],frames.map(row=>[
+        row.frame_index,row.increment,row.step_time,formatStress(row.min_mpa),formatStress(row.max_mpa),row.value_count,
+      ]))+'</section>');
+  }
   if($('review-use-archive').checked) {
     const caseRow=archiveCatalog.find(row=>row.id===$('case').value);
     const archive=caseRow?.components[$('part').value];
@@ -5490,7 +5898,7 @@ window.addEventListener('resize', queuePaint, { passive: true });
 const observer = new ResizeObserver(queuePaint);
 for (const id of ['assembly-stage','stress-canvas','profile-chart','protocol-chart','trace-chart','gap-chart',
   'depth-section-canvas','rehearsal-canvas','sensor-map','response-chart','trial-compare-chart','study-chart',
-  'mesh-study-chart','hold-band-chart','omission-chart','path-chart','repeat-chart']) observer.observe($(id));
+  'mesh-study-chart','hold-band-chart','omission-chart','inspection-chart','path-chart','repeat-chart','frame-chart']) observer.observe($(id));
 restoreDraft();
 refreshModel();
 showArchive();

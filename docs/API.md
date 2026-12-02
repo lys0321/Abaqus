@@ -219,11 +219,18 @@
   "odb_name":"clamp.odb",
   "legend_min_mpa":-12.0,"legend_max_mpa":2.0,"peak_mpa":12.0,
   "integration_point_min_mpa":-14.0,"integration_point_max_mpa":2.4,
-  "averaging_threshold_percent":75,"frame_index":8
+  "averaging_threshold_percent":75,"frame_index":8,
+  "load_frame_count":9,
+  "load_frames":[
+    {"frame_index":1,"increment":1,"step_time":0.1,"min_mpa":-1.4,"max_mpa":0.24,"value_count":4096},
+    {"frame_index":8,"increment":8,"step_time":1.0,"min_mpa":-14.0,"max_mpa":2.4,"value_count":4096}
+  ]
 }
 ```
 
 未完成或失败的作业返回 HTTP 409，找不到作业返回 HTTP 404。PNG 可从工作台或 `s33_url` 下载，ODB 对应 `odb_url`。作业输入保存在对应作业目录。
+
+`load_frame_count` 统计 LOAD 步实际保存的全部帧。逐帧数组 `load_frames` 仅列出含 S33 积分点数据的帧，按帧序排列。`step_time` 是静力分析的步内时间，`value_count` 是实际读取的 S33 值数量。逐帧范围使用积分点原值，PNG 仍使用末帧的 75% 节点平均。旧作业的响应可能缺少逐帧字段。
 
 ## 查阅历史算例
 

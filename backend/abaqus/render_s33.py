@@ -44,6 +44,8 @@ try:
             'integration_point_min_mpa': raw['min_mpa'], 'integration_point_max_mpa': raw['max_mpa'],
             'odb_name': 'clamp.odb', 'averaging_threshold_percent': 75,
             'frame_index': raw['frame_index'],
+            'load_frame_count': raw.get('load_frame_count', 0),
+            'load_frames': raw.get('load_frames', []),
         }, output, allow_nan=False)
 finally:
     odb.close()

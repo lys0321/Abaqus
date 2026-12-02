@@ -10,12 +10,15 @@
 
 :root {
   color-scheme:light;
-  --paper:#f1f2f6; --sheet:#fff; --plot:#f8f9fc; --text:#1b1d2a;
-  --muted:#51566d; --quiet:#62677c; --line:#e4e6ef; --strong-line:#cdd1e0;
-  --mint:#5a44be; --mint-dark:#48339e; --wash:#eeeafd;
-  --peak:#9c5130; --amber-wash:#fff1df; --drift:#a43f55;
-  --rail:#f1f2f6; --rail-line:#dce0ed; --data-secondary:#236b76;
-  --stage:#171822; --stage-line:#494b61;
+  --paper:#eeeee8; --sheet:#fffefa; --plot:#f7f8f3; --text:#152a27;
+  --muted:#445b55; --quiet:#526760; --line:#dce2d8; --strong-line:#c6cfc5;
+  --mint:#326953; --mint-dark:#21523f; --wash:#e1eadc;
+  --peak:#995420; --amber-wash:#f6e9d5; --drift:#a33d43;
+  --rail:#11332f; --rail-line:#38544d; --data-secondary:#34688b;
+  --stage:#132d30; --stage-line:#4e6965; --on-rail:#f1f4e7; --rail-muted:#c1d0bf;
+  --signal:#d9e6a4; --on-signal:#22372b; --stage-glow:#253e3f;
+  --brass:#d2b178; --water:#68a2a4; --hole:#a0b1a9; --completed:#9ac497;
+  --panel-radius:9px;
   --display:"Aptos Display","Microsoft YaHei UI","PingFang SC",sans-serif;
 
   --font:"Aptos","Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif;
@@ -604,6 +607,52 @@ dialog::backdrop { background:#18192c80; }
   .module-chart { height:190px; }
   .tool-links button { min-height:27px; padding-inline:4px; }
 }
+html,body { overflow-x:clip; }
+.top { background:var(--rail); border-color:var(--rail-line); }
+.brand,.brand small,.connection,.workflow a { color:var(--rail-muted); }
+.brand b { color:var(--on-rail); }
+.mark { background:var(--signal); }
+.mark::before,.mark::after { border-color:var(--on-signal); }
+.workflow .step-no,.work-head .stamp,.draft-badge::before { display:none!important; }
+.workflow a:hover,.workflow a[aria-current="page"] { background:var(--stage-glow); color:var(--on-rail); border-color:var(--signal); }
+.top :focus-visible { outline-color:var(--signal); }
+.case-strip { margin-bottom:20px; }
+.work-head h1 { color:var(--text); letter-spacing:-.035em; overflow-wrap:anywhere; }
+.tool-links button,.field input,.field select,.mini-stats > div,.kpi-trio > div,thead th { background:var(--plot); }
+.tool-links button:hover,.button:hover { border-color:var(--mint); }
+.metrics,.sequence-play,.bolt-pair { background:var(--wash); }
+.metrics > div+div { border-color:var(--strong-line); }
+.layout-bench .metrics { border:1px solid var(--strong-line); border-radius:var(--panel-radius); margin-top:10px; }
+.layout-bench .metrics > div { padding:10px 8px; }
+.layout-bench .metrics output { font-size:clamp(12px,1.15vw,17px); }
+.assembly-stage { background:var(--stage); }
+.assembly-stage::before { background-image:radial-gradient(circle,var(--stage-line) 0 .8px,transparent 1px); }
+.stage-info .spec,.stage-tools .button { color:var(--on-rail); }
+.bolt-tag { color:var(--on-signal); border-color:var(--on-signal); background:var(--signal); }
+.stage-info::before { display:none; }
+.stage-tools .button { background:var(--stage-glow); border-color:var(--stage-line); }
+.stage-tools .button:hover,.stage-tools .button[aria-pressed="true"] { background:var(--signal); color:var(--on-signal); }
+.swatch.water { background:var(--water); border-color:var(--data-secondary); }
+.swatch.candidate { background:var(--hole); }
+.swatch.bolt { background:var(--brass); }
+.swatch.rehearsed { background:var(--completed); }
+.plate,.sheet,.control-panel { border-radius:var(--panel-radius); box-shadow:none; }
+#measure-reading { font-size:12px; color:var(--mint-dark); overflow-wrap:anywhere; }
+.measurement-line { position:absolute; height:1px; background:var(--signal); transform-origin:0 50%; pointer-events:none; }
+#omission-chart { height:clamp(202px,24vw,300px); cursor:crosshair; }
+.omission-actions { justify-content:flex-start; margin:8px 0; }
+.omission-actions select { min-width:116px; }
+.lens-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 12px; }
+.lens-bar .spec { margin-inline-start:auto; }
+.archive-lens { margin-top:8px; height:clamp(188px,27vw,370px); position:relative; background:var(--stage); }
+.archive-lens .lens-view { width:100%; height:100%; touch-action:pan-y; cursor:zoom-in; }
+.archive-lens[data-zoomed] .lens-view { touch-action:none; cursor:grab; }
+.archive-lens[data-zoomed] .lens-view:active { cursor:grabbing; }
+.lens-map { position:absolute; right:8px; bottom:8px; width:clamp(80px,10vw,127px); height:74px; cursor:crosshair; border:1px solid var(--rail-muted); touch-action:manipulation; }
+.handover-list { margin-top:10px; }
+.handover-list label { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:start; gap:9px; padding:12px 0; border-top:1px solid var(--line); }
+.handover-list input { accent-color:var(--mint); margin-top:4px; }
+.handover-list small { display:block; color:var(--muted); overflow-wrap:anywhere; font-size:12px; }
 </style>
 </head>
 <body>
@@ -642,6 +691,7 @@ dialog::backdrop { background:#18192c80; }
         <button type="button" data-tool="install-title">安装净距</button>
         <button type="button" data-tool="gap-title">周向间距图</button>
         <button type="button" data-tool="study-title">孔数方案</button>
+        <button type="button" data-tool="omission-title">单孔缺装复核</button>
       </nav>
       <div class="bench layout-bench">
         <div>
@@ -659,6 +709,7 @@ dialog::backdrop { background:#18192c80; }
               <canvas id="assembly-fallback" aria-hidden="true" hidden></canvas>
               <canvas id="axis-widget" width="76" height="62" aria-hidden="true"></canvas>
               <div class="stage-info"><span class="spec">加载面 / mm</span></div>
+              <div id="measurement-line" class="measurement-line" aria-hidden="true" hidden></div>
               <span id="selected-bolt-label" class="bolt-tag" hidden></span>
               <p class="viewer-empty" id="viewer-empty" hidden>请填写有效的设计参数。</p>
               <div class="stage-tools" aria-label="视口操作">
@@ -692,15 +743,13 @@ dialog::backdrop { background:#18192c80; }
                 <span class="key" id="rehearsed-legend" hidden><i class="swatch rehearsed" aria-hidden="true"></i>已演练孔</span>
               </div>
               <span class="spec" id="view-caption">轴测</span>
+              <button type="button" class="button" id="measure-bolt">设为量距起点</button>
+              <output id="measure-reading" aria-live="polite">选中一个孔后可量取两孔中心距</output>
               <span class="key viewer-help" id="viewer-help">拖拽旋转 · 滚轮或捏合缩放 · Shift 拖拽平移 · 方向键可旋转</span>
             </figcaption>
           </figure>
-          <dl class="metrics" aria-label="水腔与孔圈指标">
-        <div><dt>孔圈尺寸</dt><dd><output id="ring">1360 × 760</output> <span class="unit">mm</span></dd></div>
-        <div><dt>加载面积</dt><dd><output id="area">0.720</output> <span class="unit">m²</span></dd></div>
-        <div><dt>水压合力</dt><dd><output id="thrust">3600</output> <span class="unit">kN</span></dd></div>
-      </dl>
         </div>
+        <div>
         <aside class="sheet inspect" aria-label="设计参数">
           <section aria-labelledby="geometry-title">
             <div class="section-head"><h2 id="geometry-title">水腔与孔圈</h2><span class="spec">mm / MPa</span></div>
@@ -731,6 +780,12 @@ dialog::backdrop { background:#18192c80; }
         <p class="subtle" id="scheme-note">按间距变异系数和归一化偏心评分，选择最低分的方案。</p>
           </section>
         </aside>
+        <dl class="metrics" aria-label="水腔与孔圈指标">
+          <div><dt>孔圈尺寸</dt><dd><output id="ring">1360 × 760</output> <span class="unit">mm</span></dd></div>
+          <div><dt>加载面积</dt><dd><output id="area">0.720</output> <span class="unit">m²</span></dd></div>
+          <div><dt>水压合力</dt><dd><output id="thrust">3600</output> <span class="unit">kN</span></dd></div>
+        </dl>
+        </div>
       </div>
       <div class="after-bench">
         <section class="sheet" aria-labelledby="coordinates-title">
@@ -807,6 +862,28 @@ dialog::backdrop { background:#18192c80; }
           <canvas class="module-chart" id="study-chart" role="img" aria-label="孔数对最大周向间距关系图，点击数据点应用方案"></canvas>
           <p class="chart-label">横轴为螺栓数量，纵轴为最大周向间距。青绿点满足当前净距和间距条件，暖色点有条件未满足。</p>
           <div class="study-table"><table><thead><tr><th>孔数</th><th>最大间距 mm</th><th>净距 mm</th><th>间距变异系数</th><th>几何筛选</th><th>应用</th></tr></thead><tbody id="study-rows"></tbody></table></div>
+        </div>
+      </section>
+      <section class="sheet tool-panel" aria-labelledby="omission-title">
+        <div class="section-head"><h2 id="omission-title">单孔缺装复核</h2><button class="button" type="button" id="omission-export" disabled>导出各孔复核 CSV</button></div>
+        <div class="instrument-split">
+          <div>
+            <canvas class="module-chart" id="omission-chart" role="img" aria-label="缺装孔与合并的相邻周向间距"></canvas>
+            <p class="note">点击图中入选孔，查看缺装时合并的两段间距。</p>
+          </div>
+          <div>
+            <div class="group omission-actions">
+              <label class="field">假设缺装孔<select id="omission-select" disabled></select></label>
+              <button class="button" type="button" id="omission-critical" disabled>查看最大间距</button>
+            </div>
+            <dl class="kpi-trio">
+              <div><dt>合并间距</dt><dd><output id="omission-merged">—</output></dd></div>
+              <div><dt>最大周向间距</dt><dd><output id="omission-max">—</output></dd></div>
+              <div><dt>几何中心移动</dt><dd><output id="omission-shift">—</output></dd></div>
+            </dl>
+            <p class="note" id="omission-note" role="status"></p>
+            <p class="note">几何中心按孔位坐标平均计算。十字标注原中心，圆圈标注缺装后的中心。</p>
+          </div>
         </div>
       </section>
     </section>
@@ -1045,23 +1122,43 @@ dialog::backdrop { background:#18192c80; }
           <section class="group" aria-label="结果下载">
             <a class="button primary" id="archive-download" download hidden>下载 PNG <span aria-hidden="true">↓</span></a>
             <a class="button" id="download-odb" download hidden>下载 ODB <span aria-hidden="true">↓</span></a>
+            <button class="button" type="button" id="archive-inspect">放大核对历史图</button>
           </section>
         </aside>
       </div>
       <section class="sheet tool-panel" aria-labelledby="archive-compare-title">
         <div class="section-head"><h2 id="archive-compare-title">历史云图并排核对</h2><button class="button" type="button" id="toggle-archive-compare" aria-expanded="false" aria-controls="archive-compare">展开对照</button></div>
         <div id="archive-compare" hidden>
+          <div class="lens-bar" aria-label="同步放大工具">
+            <span class="subtle">同步倍率</span>
+            <div class="group">
+              <button class="button" type="button" data-lens="1" aria-pressed="true">完整图</button>
+              <button class="button" type="button" data-lens="2" aria-pressed="false">2×</button>
+              <button class="button" type="button" data-lens="4" aria-pressed="false">4×</button>
+            </div>
+            <span id="lens-position" class="spec"></span>
+          </div>
           <div class="tool-columns archive-pair">
             <figure>
               <div class="fields"><label class="field">左图算例<select id="paired-left"></select></label><label class="field">部件<select id="paired-part"><option value="concrete">混凝土</option><option value="tank">水箱</option></select></label></div>
-              <img id="paired-image-left" alt="左侧历史 S33 云图"><figcaption class="spec" id="paired-caption-left"></figcaption>
+              <img id="paired-image-left" hidden alt="左侧历史 S33 云图">
+              <div class="archive-lens">
+                <canvas class="lens-view" id="paired-view-left" tabindex="0" aria-label="左侧云图，可按方向键移动，按零复位" aria-describedby="lens-help"></canvas>
+                <canvas class="lens-map" id="paired-map-left" hidden aria-hidden="true"></canvas>
+              </div>
+              <figcaption class="spec" id="paired-caption-left"></figcaption>
             </figure>
             <figure>
               <div class="fields"><label class="field">右图算例<select id="paired-right"></select></label></div>
-              <img id="paired-image-right" alt="右侧历史 S33 云图"><figcaption class="spec" id="paired-caption-right"></figcaption>
+              <img id="paired-image-right" hidden alt="右侧历史 S33 云图">
+              <div class="archive-lens">
+                <canvas class="lens-view" id="paired-view-right" tabindex="0" aria-label="右侧云图，可按方向键移动，按零复位" aria-describedby="lens-help"></canvas>
+                <canvas class="lens-map" id="paired-map-right" hidden aria-hidden="true"></canvas>
+              </div>
+              <figcaption class="spec" id="paired-caption-right"></figcaption>
             </figure>
           </div>
-          <p class="note">原图色标独立。请对照标注的数值与单位读取，不直接用颜色判断应力高低。</p>
+          <p class="note" id="lens-help">点击完整图放大。放大后可拖动、使用方向键，或点击右下角缩略图跳转。两图各自沿用原始色标。</p>
         </div>
       </section>
       <section class="sheet tool-panel" aria-labelledby="replay-title">
@@ -1110,6 +1207,7 @@ dialog::backdrop { background:#18192c80; }
         <button type="button" data-tool="delta-title">参数差异</button>
         <button type="button" data-tool="trial-compare-title">A／B 联动预演</button>
         <button type="button" data-tool="review-title">试验复盘页</button>
+        <button type="button" data-tool="handover-title">交接核对单</button>
       </nav>
       <div class="bench">
         <section class="sheet" aria-labelledby="snapshot-list-title">
@@ -1158,6 +1256,16 @@ dialog::backdrop { background:#18192c80; }
         <div class="review-options"><label><input type="checkbox" id="review-use-trace" checked>纳入当前采集回放及保压分析</label><label><input type="checkbox" id="review-use-archive">附上当前选中的 Abaqus 历史图</label><label><input type="checkbox" id="review-use-holes" checked>附上孔位明细</label></div>
         <p class="note" id="review-note" role="status"></p>
       </section>
+      <section class="sheet tool-panel" aria-labelledby="handover-title">
+        <div class="section-head"><h2 id="handover-title">试验交接核对单</h2><output id="handover-progress" aria-live="polite">0 / 4 项</output></div>
+        <p class="note">逐项核对现场记录和当前工况。确认状态随交接单和复盘页导出。</p>
+        <div class="handover-list">
+          <label><input type="checkbox" data-handover="layout"><span>孔位图与安装记录<small id="handover-layout"></small></span></label>
+          <label><input type="checkbox" data-handover="plan"><span>加载计划与计时<small id="handover-plan"></small></span></label>
+          <label><input type="checkbox" data-handover="sensors"><span>采集通道与接线标识<small id="handover-sensors"></small></span></label>
+          <label><input type="checkbox" data-handover="model"><span>模型设置与结果来源<small id="handover-model"></small></span></label>
+        </div>
+      </section>
     </section>
   </main>
 </div>
@@ -1191,8 +1299,8 @@ const mono = color('mono');
 const theme = {
   plot: color('plot'), mint: color('mint'), peak: color('peak'),
   ink: color('text'), muted: color('muted'), quiet: color('quiet'),
-  dimension: '#6e728e',
-  outline: '#777c98',
+  dimension: color('muted'),
+  outline: color('quiet'),
 };
 
 // 候选孔索引从 0 开始，沿给定的下、右、上、左四条边编号。
@@ -1358,8 +1466,28 @@ function renderMetrics(model, layouts) {
   }
 }
 
+let measurementOrigin;
+function updateBoltMeasurement() {
+  const button = $('measure-bolt');
+  const end = activeLayout?.holes[state.hole];
+  const start = activeLayout?.holes.find(hole => hole.id === measurementOrigin);
+  if (!start) measurementOrigin = undefined;
+  button.disabled = !end;
+  button.textContent = start ? '清除量距起点' : '设为量距起点';
+  $('measure-reading').textContent = !start ? '选中一个孔后可量取两孔中心距' :
+    start.id === end?.id ? '起点孔 ' + holeId(start.id) + '，请选择另一孔' :
+    end ? '孔 ' + holeId(start.id) + ' → ' + holeId(end.id) + '：' +
+      decimal(Math.hypot(end.x - start.x, end.y - start.y), 2) + ' mm' : '';
+}
+$('measure-bolt').addEventListener('click', () => {
+  measurementOrigin = measurementOrigin === undefined ? activeLayout?.holes[state.hole]?.id : undefined;
+  updateBoltMeasurement();
+  queuePaint();
+});
+
 function selectHole(index, focus) {
   state.hole = index;
+  updateBoltMeasurement();
   for (const button of $('hole-rows').querySelectorAll('button')) {
     const selected = Number(button.dataset.hole) === index;
     button.setAttribute('aria-pressed', selected);
@@ -1442,10 +1570,11 @@ function plotText(context, text, x, y, { size = 12, fill = theme.muted, align = 
 
 function drawPlotGrid(context, width, height) {
   const minor = 20;
+  const majorColor = color('strong-line'), minorColor = color('line');
   for (let x = (width / 2) % minor; x < width; x += minor) {
     for (let y = (height / 2) % minor; y < height; y += minor) {
       context.fillStyle = Math.abs(x - width / 2) % 100 < 1 && Math.abs(y - height / 2) % 100 < 1
-        ? '#b6b9d0' : '#e1e3ee';
+        ? majorColor : minorColor;
       context.fillRect(x, y, 1.15, 1.15);
     }
   }
@@ -1574,8 +1703,8 @@ const viewer = (() => {
     const faces = [], lines = [];
     const light = unit([-3,-4,7]);
     const palette = {
-      plate: [.64,.66,.73], flange: [.33,.35,.47], water: [.33,.42,.65],
-      bolt: [.79,.64,.43], wire: [.58,.61,.75],
+      plate: [.71,.73,.67], flange: [.39,.47,.43], water: [.27,.58,.60],
+      bolt: [.82,.67,.44], wire: [.58,.67,.62],
     };
     function face(points, base) {
       const normal = cross(sub(points[1],points[0]),sub(points[2],points[0]));
@@ -1653,7 +1782,8 @@ const viewer = (() => {
         const cylinderTop = headBase + diameter*.10;
         prism((z,s) => circle(x,y,z,s,8), [[headBase-diameter*.33,boltRadius*.54],
           [cylinderTop,boltRadius*.54]],palette.flange);
-        const material = order === state.hole ? [1,.89,.64] : sequenceComplete.has(id) ? [.69,.55,.91] : palette.bolt;
+        const material = id === measurementOrigin ? [.48,.81,.83] :
+          order === state.hole ? [1,.89,.64] : sequenceComplete.has(id) ? [.60,.77,.57] : palette.bolt;
         prism((z,s) => circle(x,y,z,s,6),
           [[cylinderTop,boltRadius*.80],[cylinderTop+diameter*.035,boltRadius],
             [boltTop-diameter*.055,boltRadius],[boltTop,boltRadius*.78]],material);
@@ -1769,6 +1899,8 @@ const viewer = (() => {
     surface.hidden = !model || !gpu;
     fallback.hidden = !model || Boolean(gpu);
     positionLabel.hidden = true;
+    const measurementLine = $('measurement-line');
+    measurementLine.hidden = true;
     $('axis-widget').hidden = !model;
     hits = [];
     if (!model) return;
@@ -1783,7 +1915,7 @@ const viewer = (() => {
     };
     const shape = [model.length,model.width,model.ringL,model.ringW,settings.thickness,settings.flangeT,
       settings.lip,settings.edge,settings.diameter,settings.explosion].join('|');
-    const key = [shape,readNumber('nx'),readNumber('ny'),layout.ids.join(','),state.hole,sequenceCount,
+    const key = [shape,readNumber('nx'),readNumber('ny'),layout.ids.join(','),state.hole,measurementOrigin,sequenceCount,
       settings.plate,settings.flange,settings.water,settings.bolts].join('|');
     if (key !== meshKey) {
       mesh = makeScene(model,layout,settings);
@@ -1804,6 +1936,17 @@ const viewer = (() => {
 
     if (back[2] > .05 || !settings.plate) hits = mesh.anchors.map(({point,index}) => ({index,pixel:project(point,width,height)}));
     const active = hits.find(point => point.index === state.hole);
+    const origin = measurementOrigin === undefined ? undefined :
+      hits.find(point => layout.holes[point.index].id === measurementOrigin);
+    if (origin && active && origin !== active) {
+      const [x,y] = origin.pixel;
+      const dx = active.pixel[0]-x, dy = active.pixel[1]-y;
+      measurementLine.style.left = x + 'px';
+      measurementLine.style.top = y + 'px';
+      measurementLine.style.width = Math.hypot(dx,dy) + 'px';
+      measurementLine.style.transform = 'rotate(' + Math.atan2(dy,dx) + 'rad)';
+      measurementLine.hidden = false;
+    }
     if (active && active.pixel[0] > 21 && active.pixel[0] < width-21 && active.pixel[1] > 33 && active.pixel[1] < height-8) {
       const [x,y] = active.pixel;
       positionLabel.style.left = x + 'px';
@@ -2049,6 +2192,7 @@ function queuePaint() {
       viewer.render(activeModel,activeLayout);
       paintSpacing();
       paintStudy();
+      paintOmission();
     }
     if (!$('stress').hidden) {
       if (activeEstimate) renderStress(activeModel,activeLayout,activeEstimate);
@@ -2094,6 +2238,7 @@ function refreshModel() {
 
   if (model.error) {
     activeModel = activeLayout = activeEstimate = null;
+    updateBoltMeasurement();
     updateCaseSummary(null);
     updateSweep(null);
     updatePreflight(null);
@@ -2432,7 +2577,7 @@ function showWorkspace({ focus = false } = {}) {
     target.querySelector('h1').focus({ preventScroll: true });
   }
   if (target.id === 'simulation') loadJobs();
-  if (target.id === 'scenarios') renderSnapshots();
+  if (target.id === 'scenarios') { renderSnapshots(); renderHandover(); }
   queuePaint();
 }
 
@@ -2808,6 +2953,10 @@ function setBoltCount(count) {
 }
 const commandActions = [
   ...workspaces.map(page => [page.querySelector('h1').textContent, () => goTo(page.id)]),
+  ...workspaces.flatMap(page => [...page.querySelectorAll('[data-tool]')].map(button => [
+    button.textContent.trim() + ' / ' + page.querySelector('h1').textContent,
+    () => { goTo(page.id); button.click(); },
+  ])),
   ['设置 32 根螺栓', () => setBoltCount(32)],
   ['设置 14 根螺栓', () => setBoltCount(14)],
   ['导出孔位 CSV', () => $('save-csv').click()],
@@ -3181,12 +3330,12 @@ function renderPair() {
     const part=item.components[$('paired-part').value];
     const img=$('paired-image-' + side);
     const url=embeddedImage(part.asset);
-    img.hidden=!url;
-    if (url) img.src=url;
-    else img.removeAttribute('src');
+    if (!url) img.removeAttribute('src');
+    else if (img.getAttribute('src') !== url) img.src=url;
     img.alt=item.label + ' · ' + part.label;
     $('paired-caption-' + side).textContent=part.odb_name + ' · ' + part.legend_min_mpa + ' 至 ' + part.legend_max_mpa + ' MPa';
   }
+  paintArchiveLens();
 }
 for (const side of ['left','right']) {
   for (const item of archiveCatalog) {
@@ -3203,6 +3352,126 @@ $('toggle-archive-compare').addEventListener('click',() => {
   toggle.setAttribute('aria-expanded',!panel.hidden);
   toggle.textContent=panel.hidden?'展开对照':'收起对照';
   if (!panel.hidden) renderPair();
+});
+
+const lensButtons = [...document.querySelectorAll('[data-lens]')];
+const lens = { zoom:1, x:.5, y:.5 };
+const lensFrames = new Map();
+const lensMaps = new Map();
+let lensFrame = 0;
+
+function paintArchiveLens() {
+  if ($('history').hidden || $('archive-compare').hidden) return;
+  for (const side of ['left','right']) {
+    const image = $('paired-image-' + side);
+    const canvas = $('paired-view-' + side);
+    const map = $('paired-map-' + side);
+    const {context,width,height} = prepareCanvas(canvas);
+    canvas.parentElement.toggleAttribute('data-zoomed',lens.zoom>1);
+    lensFrames.delete(side);
+    lensMaps.delete(side);
+    map.hidden = true;
+    context.fillStyle = color('stage');
+    context.fillRect(0,0,width,height);
+    if (!image.complete || !image.naturalWidth || !width || !height) continue;
+    const sourceW = image.naturalWidth, sourceH = image.naturalHeight;
+    const scale = Math.min(width/sourceW,height/sourceH)*lens.zoom;
+    const visibleW = Math.min(width,sourceW*scale), visibleH = Math.min(height,sourceH*scale);
+    const left = (width-visibleW)/2, top = (height-visibleH)/2;
+    const cropW = visibleW/scale, cropH = visibleH/scale;
+    const x = Math.max(0,Math.min(sourceW-cropW,lens.x*sourceW-cropW/2));
+    const y = Math.max(0,Math.min(sourceH-cropH,lens.y*sourceH-cropH/2));
+    context.imageSmoothingEnabled = lens.zoom===1;
+    context.drawImage(image,x,y,cropW,cropH,left,top,visibleW,visibleH);
+    lensFrames.set(side,{left,top,visibleW,visibleH,scale,x,y,sourceW,sourceH});
+    if (lens.zoom===1) continue;
+    map.hidden = false;
+    const thumbnail = prepareCanvas(map);
+    const mapScale = Math.min(thumbnail.width/sourceW,thumbnail.height/sourceH);
+    const mapW = sourceW*mapScale, mapH = sourceH*mapScale;
+    const mapX = (thumbnail.width-mapW)/2, mapY = (thumbnail.height-mapH)/2;
+    const ctx = thumbnail.context;
+    ctx.fillStyle = color('stage');
+    ctx.fillRect(0,0,thumbnail.width,thumbnail.height);
+    ctx.drawImage(image,mapX,mapY,mapW,mapH);
+    ctx.strokeStyle = color('stage');
+    ctx.lineWidth = 3;
+    const frame = [mapX+x*mapScale,mapY+y*mapScale,cropW*mapScale,cropH*mapScale];
+    ctx.strokeRect(...frame);
+    ctx.strokeStyle = color('signal');
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(...frame);
+    lensMaps.set(side,{mapX,mapY,mapW,mapH});
+  }
+  const percent = value => Math.round(value*100) + '%';
+  $('lens-position').textContent = lens.zoom===1 ? '完整源图' : '定位 X ' + percent(lens.x) + ' / Y ' + percent(lens.y);
+}
+
+function queueLens() {
+  if (lensFrame) return;
+  lensFrame = requestAnimationFrame(() => { lensFrame = 0; paintArchiveLens(); });
+}
+function setLens(zoom,x=lens.x,y=lens.y) {
+  lens.zoom = zoom;
+  lens.x = zoom===1 ? .5 : Math.max(0,Math.min(x,1));
+  lens.y = zoom===1 ? .5 : Math.max(0,Math.min(y,1));
+  for (const button of lensButtons) button.setAttribute('aria-pressed',Number(button.dataset.lens)===zoom);
+  queueLens();
+}
+for (const button of lensButtons) button.addEventListener('click',() => setLens(Number(button.dataset.lens)));
+const lensResize = new ResizeObserver(queueLens);
+for (const side of ['left','right']) {
+  const canvas = $('paired-view-' + side);
+  const map = $('paired-map-' + side);
+  $('paired-image-' + side).addEventListener('load',queueLens);
+  lensResize.observe(canvas);
+  map.addEventListener('click',event => {
+    const frame = lensMaps.get(side);
+    if (!frame) return;
+    const rect = map.getBoundingClientRect();
+    setLens(lens.zoom,(event.clientX-rect.left-frame.mapX)/frame.mapW,(event.clientY-rect.top-frame.mapY)/frame.mapH);
+    canvas.focus({preventScroll:true});
+  });
+  let drag;
+  canvas.addEventListener('pointerdown',event => {
+    const frame = lensFrames.get(side);
+    if (!frame || event.button!==0 || !event.isPrimary) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = event.clientX-rect.left, y = event.clientY-rect.top;
+    if (x<frame.left || x>frame.left+frame.visibleW || y<frame.top || y>frame.top+frame.visibleH) return;
+    drag = {id:event.pointerId,x:event.clientX,y:event.clientY,frame,startX:lens.x,startY:lens.y};
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('pointermove',event => {
+    if (lens.zoom===1 || !drag || drag.id!==event.pointerId) return;
+    const {scale,sourceW,sourceH} = drag.frame;
+    setLens(lens.zoom,drag.startX-(event.clientX-drag.x)/scale/sourceW,drag.startY-(event.clientY-drag.y)/scale/sourceH);
+  });
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(type,event => {
+    if (!drag || drag.id!==event.pointerId) return;
+    if (type==='pointerup' && lens.zoom===1 && Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<6) {
+      const rect = canvas.getBoundingClientRect(), frame = drag.frame;
+      setLens(2,(frame.x+(event.clientX-rect.left-frame.left)/frame.scale)/frame.sourceW,
+        (frame.y+(event.clientY-rect.top-frame.top)/frame.scale)/frame.sourceH);
+    }
+    drag = undefined;
+  });
+  canvas.addEventListener('keydown',event => {
+    const movement = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
+    if (movement && lens.zoom>1) setLens(lens.zoom,lens.x+movement[0]*.05,lens.y+movement[1]*.05);
+    else if (event.key==='0') setLens(1);
+    else if (event.key==='+' || event.key==='=') setLens(lens.zoom===1?2:4);
+    else if (event.key==='-') setLens(lens.zoom===4?2:1);
+    else return;
+    event.preventDefault();
+  });
+}
+$('archive-inspect').addEventListener('click',() => {
+  $('paired-left').value = $('case').value;
+  $('paired-part').value = $('part').value;
+  setLens(2,.5,.5);
+  renderPair();
+  showTool(document.querySelector('[data-tool="archive-compare-title"]'));
 });
 
 function interp(points, time) {
@@ -3300,6 +3569,64 @@ function renderScenarioDelta() {
 }
 for (const id of ['delta-base','delta-compare']) $(id).addEventListener('change',renderScenarioDelta);
 
+const handoverKey = 'cangtongjian/handover/v1';
+const handoverChecks = [...document.querySelectorAll('[data-handover]')];
+let handoverHistory = [];
+try {
+  const saved = JSON.parse(localStorage.getItem(handoverKey) || '[]');
+  if (Array.isArray(saved)) handoverHistory = saved.filter(item => typeof item==='string').slice(-120);
+} catch {}
+
+function handoverItems() {
+  const model = activeModel, layout = activeLayout, protocol = currentProtocol();
+  const dimensions = model ? [model.length,model.width,model.margin] : null;
+  const solverIds = Object.values(solverParameters);
+  const solverValues = solverIds.map(id => readNumber(id));
+  const validSolver = Boolean(model) && solverIds.every(id => validNumber(id));
+  const outside = sensorPoints.filter(point => !isWithinSensorBounds(point)).length;
+  return [
+    ['layout','孔位图与安装记录',layout && [dimensions,state.scheme,layout.holes,readNumber('bolt-diameter'),readNumber('min-clearance')],
+      layout ? layout.ids.length + ' 根，最大周向间距 ' + decimal(layout.maximum,1) + ' mm。核对孔号和安装记录。' : '请先填写有效的孔位参数。'],
+    ['plan','加载计划与计时',protocol && [dimensions,protocol.pressure,protocol.ramp,protocol.hold,protocol.release],
+      protocol ? protocol.pressure + ' MPa，升压 ' + protocol.ramp + ' s，保压 ' + protocol.hold + ' s，卸压 ' + protocol.release + ' s。' : '请先补齐加载计划。'],
+    ['sensors','采集通道与接线标识',model && sensorPoints.length>0 && !outside && [dimensions,sensorPoints],
+      sensorPoints.length ? sensorPoints.length + ' 个通道' + (outside ? '，' + outside + ' 个超出水腔范围。' : '。核对通道编号及接线。') : '请先布置采集通道。'],
+    ['model','模型设置与结果来源',validSolver && [dimensions,layout.holes,model.pressure,readNumber('hole-force'),readNumber('depth'),solverValues],
+      validSolver ? '网格目标 ' + readNumber('mesh-size') + ' mm，复核材料、边界和载荷设置。交流时区分解析估算、原始 Abaqus 历史图及本次求解。' : '请先填写有效的有限元模型设置。'],
+  ].map(([id,label,inputs,detail]) => ({
+    id,label,detail,key:inputs ? JSON.stringify([id,inputs]) : null,
+  }));
+}
+
+function handoverReport() {
+  return handoverItems().map(({label,key,detail}) => [label,key && handoverHistory.includes(key) ? '已核对' : '待核对',detail]);
+}
+
+function renderHandover() {
+  const items = handoverItems();
+  let checked = 0;
+  for (const [i,item] of items.entries()) {
+    const checkbox = handoverChecks[i];
+    checkbox.disabled = !item.key;
+    checkbox.checked = Boolean(item.key && handoverHistory.includes(item.key));
+    if (checkbox.checked) checked++;
+    $('handover-' + item.id).textContent = item.detail;
+  }
+  $('handover-progress').textContent = checked + ' / ' + items.length + ' 项';
+}
+
+for (const checkbox of handoverChecks) checkbox.addEventListener('change',() => {
+  const checked = checkbox.checked;
+  flushModelRefresh();
+  const item = handoverItems().find(row=>row.id===checkbox.dataset.handover);
+  if (!item?.key) { renderHandover(); return; }
+  handoverHistory = handoverHistory.filter(key=>key!==item.key);
+  if (checked) handoverHistory = [...handoverHistory,item.key].slice(-120);
+  try { localStorage.setItem(handoverKey,JSON.stringify(handoverHistory)); }
+  catch { toast('已在本次会话记录核对，浏览器存储不可用。'); }
+  renderHandover();
+});
+
 $('export-handoff').addEventListener('click',() => {
   flushModelRefresh();
   if (!activeLayout) { toast('请先填写有效的孔位和载荷。'); return; }
@@ -3317,6 +3644,7 @@ $('export-handoff').addEventListener('click',() => {
     '附加压应力估算峰值  ' + formatStress(activeEstimate.peak.value) + ' MPa',
     plan?'试验计划  升压 ' + plan.ramp + ' s / 保压 ' + plan.hold + ' s / 卸压 ' + plan.release + ' s':'试验计划  待补充',
     ...sensorPoints.map(point=>'采集通道  '+point.name+' / '+sensorKinds[point.kind].title+' / '+point.x+' / '+point.y+' mm'),
+    '', '试验交接核对', ...handoverReport().map(row=>row.join(' / ')), '',
     '采集文件编号  ____________________','记录人  ____________________','',
     '本文件用于参数交接，安装、加载与停机条件以批准的试验方案为准。'];
   download(new Blob([lines.join('\r\n') + '\r\n'],{type:'text/plain;charset=utf-8'}),'高水压试验交接单.txt');
@@ -3973,15 +4301,126 @@ function paintTrialCompare() {
   });
 }
 
+function showTool(button) {
+  const target = $(button.dataset.tool);
+  const panel = target.closest('.plate,.sheet') ?? target;
+  if (target.id === 'archive-compare-title' && $('archive-compare').hidden) $('toggle-archive-compare').click();
+  panel.scrollIntoView({block:'start'});
+  if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+  target.focus({preventScroll:true});
+}
+
 for (const button of document.querySelectorAll('[data-tool]')) {
-  button.addEventListener('click',() => {
-    const target=$(button.dataset.tool);
-    const panel=target.closest('.plate,.sheet') ?? target;
-    panel.scrollIntoView({block:'start'});
-    if (!target.hasAttribute('tabindex')) target.tabIndex=-1;
-    target.focus({preventScroll:true});
+  button.addEventListener('click', () => showTool(button));
+}
+
+let omissionLayout, omissionOptions = [], omissionHits = [], omissionPaintKey;
+const omissionSelect = $('omission-select');
+
+function omissionStudy(layout) {
+  const {holes,gaps,maximum} = layout;
+  const count = holes.length;
+  if (count < 2) return [];
+  const x = holes.reduce((total,hole) => total + hole.x,0) / count;
+  const y = holes.reduce((total,hole) => total + hole.y,0) / count;
+  return holes.map((hole,i) => {
+    const before = (i + count - 1) % count, after = (i + 1) % count;
+    const merged = gaps[before] + gaps[i];
+    const dx = (x - hole.x) / (count - 1), dy = (y - hole.y) / (count - 1);
+    return {id:hole.id,before,after,incoming:gaps[before],outgoing:gaps[i],merged,origin:[x,y],center:[x+dx,y+dy],
+      maximum:Math.max(maximum,merged),eccentricity:Math.hypot(x+dx,y+dy),shift:Math.hypot(dx,dy)};
   });
 }
+
+function paintOmission() {
+  const canvas = $('omission-chart');
+  if (omissionLayout !== activeLayout) {
+    omissionLayout = activeLayout;
+    omissionOptions = activeLayout ? omissionStudy(activeLayout) : [];
+    const previous = omissionSelect.value;
+    omissionSelect.replaceChildren(...omissionOptions.map(row => new Option('孔 ' + holeId(row.id),row.id)));
+    if (omissionOptions.some(row => String(row.id) === previous)) omissionSelect.value = previous;
+    const disabled = !omissionOptions.length;
+    omissionSelect.disabled = $('omission-critical').disabled = $('omission-export').disabled = disabled;
+    omissionPaintKey = undefined;
+  }
+  const bounds = canvas.getBoundingClientRect();
+  const key = [bounds.width,bounds.height,window.devicePixelRatio,omissionSelect.value].join('|');
+  if (key===omissionPaintKey) return;
+  omissionPaintKey = key;
+  const {context,width,height} = prepareCanvas(canvas);
+  omissionHits = [];
+  const selected = omissionOptions[omissionSelect.selectedIndex];
+  for (const [id,value] of [['merged',selected?.merged],['max',selected?.maximum],['shift',selected?.shift]]) {
+    $('omission-' + id).textContent = value === undefined ? '—' : decimal(value,1) + ' mm';
+  }
+  const note = $('omission-note');
+  if (!selected) {
+    note.textContent = '至少选择两根螺栓，即可复核单孔缺装。';
+    plotText(context,note.textContent,width/2,height/2,{align:'center'});
+    return;
+  }
+  const {points,ringL,ringW} = activeModel;
+  const {holes} = activeLayout;
+  const scale = Math.min((width-54)/ringL,(height-48)/ringW);
+  if (scale <= 0) return;
+  const project = ([x,y]) => [width/2 + x*scale,height/2 - y*scale];
+  path(context,rectangle(ringL,ringW).map(project),{stroke:color('strong-line')});
+  const start = holes[selected.before].id, end = holes[selected.after].id;
+  const span = [points[start]];
+  for (let id=(start+1)%points.length; id!==end; id=(id+1)%points.length) span.push(points[id]);
+  span.push(points[end]);
+  path(context,span.map(project),{stroke:color('peak'),line:3,close:false});
+  const [ox,oy] = project(selected.origin), [cx,cy] = project(selected.center);
+  path(context,[[ox,oy],[cx,cy]],{stroke:color('peak'),line:1.4,close:false});
+  path(context,[[ox-4,oy],[ox+4,oy]],{stroke:color('mint-dark'),close:false});
+  path(context,[[ox,oy-4],[ox,oy+4]],{stroke:color('mint-dark'),close:false});
+  context.beginPath();
+  context.arc(cx,cy,4.5,0,Math.PI*2);
+  context.strokeStyle = color('peak');
+  context.stroke();
+  for (const hole of holes) {
+    const [x,y] = project([hole.x,hole.y]);
+    omissionHits.push({id:hole.id,x,y});
+    context.beginPath();
+    context.arc(x,y,hole.id===selected.id?6:3.5,0,Math.PI*2);
+    context.fillStyle = color(hole.id===selected.id?'peak':'mint-dark');
+    context.fill();
+    if (hole.id===selected.id) {
+      path(context,[[x-2,y-2],[x+2,y+2]],{stroke:color('sheet'),close:false});
+      path(context,[[x-2,y+2],[x+2,y-2]],{stroke:color('sheet'),close:false});
+    }
+  }
+  const summary = '孔 ' + holeId(start) + ' 至孔 ' + holeId(end) +
+    (start===end ? '（绕完整孔圈）' : '') + '，原方案最大间距 ' + decimal(activeLayout.maximum,1) + ' mm。';
+  if (note.textContent !== summary) note.textContent = summary;
+}
+omissionSelect.addEventListener('change',paintOmission);
+$('omission-critical').addEventListener('click',() => {
+  const worst = omissionOptions.reduce((best,row) => row.merged>best.merged?row:best);
+  omissionSelect.value = worst.id;
+  paintOmission();
+});
+$('omission-chart').addEventListener('click',event => {
+  const rect = event.currentTarget.getBoundingClientRect();
+  let near, distance = 15;
+  for (const hit of omissionHits) {
+    const next = Math.hypot(event.clientX-rect.left-hit.x,event.clientY-rect.top-hit.y);
+    if (next < distance) { near = hit; distance = next; }
+  }
+  if (near) {
+    omissionSelect.value = near.id;
+    paintOmission();
+  }
+});
+$('omission-export').addEventListener('click',() => {
+  flushModelRefresh();
+  if (!activeLayout) return;
+  const holes = activeLayout.holes;
+  offerCsv('单孔缺装复核','omitted_hole,previous_hole,next_hole,incoming_gap_mm,outgoing_gap_mm,merged_gap_mm,max_gap_mm,eccentricity_mm,centroid_shift_mm',
+    omissionStudy(activeLayout).map(row => [holeId(row.id),holeId(holes[row.before].id),holeId(holes[row.after].id),
+      ...[row.incoming,row.outgoing,row.merged,row.maximum,row.eccentricity,row.shift].map(value=>value.toFixed(4))]));
+});
 
 let study=null, studyVersion=0, studyGeometryKey=null, studyHits=[];
 let meshStudy=null, meshStudyVersion=0;
@@ -4427,6 +4866,7 @@ function buildReview() {
     ['估算设置',activeEstimate.force+' kN/孔 · 深度 '+activeEstimate.depth+' mm'],
   ];
   const contents=['<section><h2>当前工况</h2>'+reportTable(['项目','取值'],items)+'</section>'];
+  contents.push('<section><h2>试验交接核对</h2>'+reportTable(['项目','状态','依据'],handoverReport())+'</section>');
   if(plan)contents.push('<section><h2>加载计划</h2>'+
     '<p>升压 '+decimal(plan.ramp)+' s · 保压 '+decimal(plan.hold)+' s · 卸压 '+decimal(plan.release)+' s</p>'+
     '<img alt="水压加载计划曲线" src="'+reportPlot([{points:plan.points,tint:color('mint')}],'时间 / s','MPa')+'"></section>');
@@ -4549,7 +4989,7 @@ window.addEventListener('resize', queuePaint, { passive: true });
 const observer = new ResizeObserver(queuePaint);
 for (const id of ['assembly-stage','stress-canvas','profile-chart','protocol-chart','trace-chart','gap-chart',
   'depth-section-canvas','rehearsal-canvas','sensor-map','response-chart','trial-compare-chart','study-chart',
-  'mesh-study-chart','hold-band-chart']) observer.observe($(id));
+  'mesh-study-chart','hold-band-chart','omission-chart']) observer.observe($(id));
 restoreDraft();
 refreshModel();
 showArchive();

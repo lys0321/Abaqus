@@ -13,8 +13,8 @@ from fastapi.responses import FileResponse, Response
 from .abaqus.build_model import mesh_preflight
 from .jobs import Jobs, QueueFull, Settings
 from .physics import (
-    LayoutRequest, LayoutStudyRequest, SimulationRequest, StressGeometry, StressRequest, StressSectionRequest,
-    estimate, layout_study, optimize, stress_section, sweep_stress,
+    LayoutRequest, LayoutStudyRequest, OmissionStudyRequest, SimulationRequest, StressGeometry, StressRequest,
+    StressSectionRequest, estimate, layout_study, omission_study, optimize, stress_section, sweep_stress,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -58,6 +58,10 @@ def create_app(settings=None):
     @app.post("/api/layout/study")
     def study_layout(request: LayoutStudyRequest):
         return layout_study(request)
+
+    @app.post("/api/layout/omission-study")
+    def study_omissions(request: OmissionStudyRequest):
+        return omission_study(request)
 
     @app.post("/api/stress/estimate")
     def stress(request: StressRequest):

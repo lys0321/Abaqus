@@ -42,6 +42,30 @@
 
 最多 12 个互不重复的候选数量。响应含 `candidate_count` 以及按数量升序的 `options`，每项的字段包括 `count`、`max_gap_mm`、`cv`、`eccentricity_mm`、`net_clearance_mm` 和 `fallback`。净距为入选孔对最短中心距减去给定外径。单孔的净距返回 `null`。
 
+## 单孔缺装复核
+
+`POST /api/layout/omission-study`
+
+```json
+{"L":200,"W":100,"off":20,"nx":1,"ny":1,"hole_ids":[1,3]}
+```
+
+`hole_ids` 为当前方案的孔号，从 1 开始。接口按孔号升序逐个假设少装一根。
+
+```json
+{
+  "selected_count":2,
+  "baseline_max_gap_mm":380.0,
+  "baseline_eccentricity_mm":0.0,
+  "options":[
+    {"hole_id":1,"previous_hole_id":3,"next_hole_id":3,"incoming_gap_mm":380.0,"outgoing_gap_mm":380.0,"merged_gap_mm":760.0,"max_gap_mm":760.0,"eccentricity_mm":138.92443989449805,"centroid_shift_mm":138.92443989449805},
+    {"hole_id":3,"previous_hole_id":1,"next_hole_id":1,"incoming_gap_mm":380.0,"outgoing_gap_mm":380.0,"merged_gap_mm":760.0,"max_gap_mm":760.0,"eccentricity_mm":138.92443989449805,"centroid_shift_mm":138.92443989449805}
+  ]
+}
+```
+
+单孔请求的 `options` 为空。双孔少装一根时，合并间距为完整周长。偏心距以孔圈原点为基准，中心移动以原方案孔群中心为基准。
+
 ## 估算装夹附加压应力
 
 `POST /api/stress/estimate`

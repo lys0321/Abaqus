@@ -61,6 +61,16 @@ class LayoutStudyRequest(RingRequest):
         return self
 
 
+class OmissionStudyRequest(RingRequest):
+    hole_ids: list[BoltCount] = Field(min_length=1, max_length=512)
+
+    @model_validator(mode="after")
+    def validate_selected_ids(self):
+        if len(set(self.hole_ids)) != len(self.hole_ids) or max(self.hole_ids) > self.candidate_count:
+            raise ValueError("入选孔号不可重复，且须位于当前候选孔范围内。")
+        return self
+
+
 def ring(request):
     x, y = request.L / 2 + request.off, request.W / 2 + request.off
     nx, ny = request.nx, request.ny
@@ -86,6 +96,33 @@ def stats(ids, points, arc, perimeter):
 
 def ring_arcs(points):
     return np.r_[0., np.cumsum(np.linalg.norm(np.roll(points, -1, axis=0) - points, axis=1))]
+
+
+def omission_study(request: OmissionStudyRequest):
+    points = ring(request)
+    arc = ring_arcs(points)
+    ids = sorted(request.hole_ids)
+    selected = points[np.array(ids) - 1]
+    locations = arc[np.array(ids) - 1]
+    gaps = np.diff(np.r_[locations, arc[-1] + locations[0]])
+    baseline_max = float(max(gaps))
+    centroid = selected.mean(axis=0)
+    count = len(ids)
+    options = []
+    if count > 1:
+        for i, hole in enumerate(ids):
+            incoming, outgoing = float(gaps[i - 1]), float(gaps[i])
+            merged = incoming + outgoing
+            # Removing one hole replaces its two adjacent gaps with their sum.
+            shift = (centroid - selected[i]) / (count - 1)
+            options.append({
+                "hole_id": hole, "previous_hole_id": ids[i - 1], "next_hole_id": ids[(i + 1) % count],
+                "incoming_gap_mm": incoming, "outgoing_gap_mm": outgoing, "merged_gap_mm": merged,
+                "max_gap_mm": max(baseline_max, merged),
+                "eccentricity_mm": hypot(*(centroid + shift)), "centroid_shift_mm": hypot(*shift),
+            })
+    return {"selected_count": count, "baseline_max_gap_mm": baseline_max,
+            "baseline_eccentricity_mm": hypot(*centroid), "options": options}
 
 
 def best_ring_layout(points, arc, count):

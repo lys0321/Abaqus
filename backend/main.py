@@ -14,7 +14,8 @@ from .abaqus.build_model import mesh_preflight
 from .jobs import Jobs, QueueFull, Settings
 from .physics import (
     LayoutRequest, LayoutStudyRequest, OmissionStudyRequest, SimulationRequest, StressGeometry, StressRequest,
-    StressSectionRequest, estimate, layout_study, omission_study, optimize, stress_section, sweep_stress,
+    StressPathRequest, StressSectionRequest, estimate, layout_study, omission_study, optimize, stress_path,
+    stress_section, sweep_stress,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -74,6 +75,10 @@ def create_app(settings=None):
     @app.post("/api/stress/section")
     def section(request: StressSectionRequest):
         return stress_section(request)
+
+    @app.post("/api/stress/path")
+    def path_stress(request: StressPathRequest):
+        return stress_path(request)
 
     @app.get("/api/simulation/availability")
     def availability():

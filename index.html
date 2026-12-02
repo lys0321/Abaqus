@@ -647,6 +647,16 @@ html,body { overflow-x:clip; }
 .command-list .button { justify-content:space-between; white-space:normal; gap:12px; min-height:40px; border-color:transparent; }
 .command-list .button small { text-align:right; color:var(--quiet); flex:none; font-weight:450; }
 .command-list .button:focus-visible { background:var(--wash); outline-offset:-2px; }
+.analysis-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.analysis-fields fieldset { min-width:0; border:1px solid var(--line); border-radius:8px; margin:0; padding:8px; }
+.analysis-fields legend { color:var(--muted); font-size:12px; padding-inline:4px; }
+.analysis-fields .group { margin-bottom:8px; }
+.analysis-sources { margin:10px 0; display:grid; gap:7px; overflow-wrap:anywhere; }
+.analysis-sources.group { display:flex; }
+.analysis-sources .button { justify-self:start; }
+.analysis-panel .scrub-row { margin-top:12px; }
+.analysis-panel .field input[type="range"] { height:auto; }
+#stress-canvas[data-picking] { cursor:crosshair; }
 @media (max-width:680px) {
   .tool-links button { min-height:34px; padding-inline:7px; }
   .measurement-row { flex-basis:100%; }
@@ -898,14 +908,15 @@ html,body { overflow-x:clip; }
         <button type="button" data-tool="stress-title">截面云图</button>
         <button type="button" data-tool="sweep-title">载荷扫描</button>
         <button type="button" data-tool="profile-title">应力剖线</button>
+        <button type="button" data-tool="path-title">双点应力测线</button>
         <button type="button" data-tool="depth-map-title">深度传播</button>
         <button type="button" data-tool="filter-title">阈值筛查</button>
       </nav>
       <div class="bench">
         <figure class="plate" aria-labelledby="stress-title">
-          <div class="plate-head"><h2 id="stress-title">装夹附加应力估算</h2><button type="button" class="button" id="save-png">导出 PNG <span aria-hidden="true">↓</span></button></div>
+          <div class="plate-head"><h2 id="stress-title">装夹附加应力估算</h2><div class="group"><button type="button" class="button" id="path-pick" aria-pressed="false">在图上选两点</button><button type="button" class="button" id="save-png">导出 PNG <span aria-hidden="true">↓</span></button></div></div>
           <div class="canvas-wrap"><canvas id="stress-canvas" role="img" aria-label="法向装夹附加应力估算云图"></canvas></div>
-          <figcaption class="plate-foot"><span class="spec">241 × 131 · 压缩幅值</span><span class="key">点击截面读取网格点</span></figcaption>
+          <figcaption class="plate-foot"><span class="spec">241 × 131 · 压缩幅值</span><span class="key" id="stress-action" role="status">点击截面读取网格点</span><button class="button" type="button" id="path-jump" hidden>查看双点测线</button></figcaption>
         </figure>
         <aside class="sheet inspect" aria-label="应力参数与读数">
           <section>
@@ -954,6 +965,35 @@ html,body { overflow-x:clip; }
         </div>
         <p id="profile-note" class="note">剖线穿过当前应力探针。无探针时取中心截面。</p>
         <canvas class="line-chart" id="profile-chart" role="img" aria-label="截面应力剖线"></canvas>
+      </section>
+      <section class="sheet tool-panel analysis-panel" aria-labelledby="path-title">
+        <div class="section-head"><h2 id="path-title">双点应力测线</h2><button class="button" type="button" id="path-export" disabled>导出测线 CSV</button></div>
+        <div class="instrument-split">
+          <div>
+            <canvas class="line-chart" id="path-chart" role="img" aria-label="沿 A 到 B 的附加压应力曲线"></canvas>
+            <label class="field">测线游标<input id="path-cursor" type="range" min="0" max="120" value="0" disabled></label>
+            <p class="note mono" id="path-readout"></p>
+          </div>
+          <div>
+            <div class="analysis-fields">
+              <fieldset><legend>起点 A</legend>
+                <label class="field">X（mm）<input id="path-ax" type="number" step="any"></label>
+                <label class="field">Y（mm）<input id="path-ay" type="number" step="any"></label>
+              </fieldset>
+              <fieldset><legend>终点 B</legend>
+                <label class="field">X（mm）<input id="path-bx" type="number" step="any"></label>
+                <label class="field">Y（mm）<input id="path-by" type="number" step="any"></label>
+              </fieldset>
+            </div>
+            <div class="group analysis-sources">
+              <button class="button" type="button" id="path-default">填入水腔对角线</button>
+              <button class="button" type="button" id="path-peak" disabled>游标定位峰值</button>
+              <button class="button" type="button" id="path-clear">清空坐标</button>
+            </div>
+            <p id="path-note" class="note" role="status">键入坐标，或在上方云图依次选 A、B。</p>
+            <p class="note">按当前深度和每孔力直接计算 121 个等距点，适用与截面云图相同的弹性半空间假设。</p>
+          </div>
+        </div>
       </section>
       <section class="sheet tool-panel" aria-labelledby="depth-map-title">
         <div class="section-head"><h2 id="depth-map-title">夹持应力沿深度传播</h2><span id="depth-map-mode" class="scope-tag">X–Z 剖面</span></div>
@@ -1092,6 +1132,7 @@ html,body { overflow-x:clip; }
         <button type="button" data-tool="archive-compare-title">并排对照</button>
         <button type="button" data-tool="replay-title">采集回放</button>
         <button type="button" data-tool="hold-title">保压复核</button>
+        <button type="button" data-tool="repeat-title">两次采集对照</button>
       </nav>
       <div class="bench">
         <figure class="plate">
@@ -1197,6 +1238,43 @@ html,body { overflow-x:clip; }
           <p class="chart-label">在实测采样点之间做线性插值，并按真实时长积分。此处统计用于复核记录。</p>
         </div>
       </section>
+      <section class="sheet tool-panel analysis-panel" aria-labelledby="repeat-title">
+        <div class="section-head"><h2 id="repeat-title">两次压力采集对照</h2><div class="group">
+          <button class="button" id="repeat-demo" type="button">载入两次演示采集</button>
+          <button class="button" id="repeat-export" type="button" disabled>导出对齐 CSV</button>
+        </div></div>
+        <div class="instrument-split">
+          <div>
+            <div class="group segmented" aria-label="采集对照图表">
+              <button class="button" type="button" data-repeat-view="pressure" aria-pressed="true">叠加曲线</button>
+              <button class="button" type="button" data-repeat-view="difference" aria-pressed="false">差值 B − A</button>
+            </div>
+            <canvas class="line-chart" id="repeat-chart" role="img" aria-label="两次采集的压力对照与公共时间游标"></canvas>
+            <div class="series-legend" id="repeat-legend"><span>采集 A · 实线</span><span>采集 B · 虚线</span></div>
+            <label class="field">对照时间游标<input type="range" id="repeat-cursor" min="0" max="1000" value="0" disabled></label>
+            <p class="note mono" id="repeat-readout"></p>
+          </div>
+          <div>
+            <div class="analysis-sources">
+              <div class="group"><button class="button" type="button" data-repeat-file="a">导入 A</button><button class="button" type="button" id="repeat-use-current">将当前回放设为 A</button></div>
+              <span class="note" id="repeat-source-a">A · 未载入</span>
+              <button class="button" type="button" data-repeat-file="b">导入 B</button>
+              <span class="note" id="repeat-source-b">B · 未载入</span>
+              <input id="repeat-file-a" type="file" accept=".csv,text/csv" hidden>
+              <input id="repeat-file-b" type="file" accept=".csv,text/csv" hidden>
+            </div>
+            <label class="field">时间对齐方式<select id="repeat-align"><option value="timestamp">采集文件中的时间</option><option value="origin">首个样本对齐为 0 s</option></select></label>
+            <dl class="kpi-trio">
+              <div><dt>共同覆盖</dt><dd><output id="repeat-overlap">—</output></dd></div>
+              <div><dt>平均绝对差</dt><dd><output id="repeat-mae">—</output></dd></div>
+              <div><dt>最大绝对差</dt><dd><output id="repeat-max">—</output></dd></div>
+            </dl>
+            <button class="button" type="button" id="repeat-peak" disabled>定位最大差值</button>
+            <p id="repeat-note" class="note" role="status">导入两份 CSV 后比较共同覆盖的时间段。</p>
+            <p class="note">两次压力按各自采样点插值，平均差按时间积分。首点对齐适合两个文件的起始事件一致时。</p>
+          </div>
+        </div>
+      </section>
     </section>
 
     <section class="workspace" id="scenarios" aria-labelledby="scenarios-page" hidden>
@@ -1255,7 +1333,13 @@ html,body { overflow-x:clip; }
       <section class="sheet tool-panel" aria-labelledby="review-title">
         <div class="section-head"><h2 id="review-title">试验复盘页</h2><div class="group"><button class="button" type="button" id="review-open">预览复盘页</button><button class="button primary" type="button" id="review-export">下载独立 HTML ↓</button></div></div>
         <p class="note">把当前工况、加载曲线、孔位与采集通道整理为一份可离线发送和打印的记录。</p>
-        <div class="review-options"><label><input type="checkbox" id="review-use-trace" checked>纳入当前采集回放及保压分析</label><label><input type="checkbox" id="review-use-archive">附上当前选中的 Abaqus 历史图</label><label><input type="checkbox" id="review-use-holes" checked>附上孔位明细</label></div>
+        <div class="review-options">
+          <label><input type="checkbox" id="review-use-trace" checked>纳入当前采集回放及保压分析</label>
+          <label><input type="checkbox" id="review-use-repeat">纳入两次压力采集对照</label>
+          <label><input type="checkbox" id="review-use-path">纳入双点应力测线</label>
+          <label><input type="checkbox" id="review-use-archive">附上当前选中的 Abaqus 历史图</label>
+          <label><input type="checkbox" id="review-use-holes" checked>附上孔位明细</label>
+        </div>
         <p class="note" id="review-note" role="status"></p>
       </section>
       <section class="sheet tool-panel" aria-labelledby="handover-title">
@@ -2066,6 +2150,15 @@ const viewer = (() => {
   return {render,snap};
 })();
 
+function pointLoadStress(x,y,holes,depthSquared,coefficient) {
+  let value = 0;
+  for (const hole of holes) {
+    const q = (x-hole.x)**2 + (y-hole.y)**2 + depthSquared;
+    value += coefficient / (q*q*Math.sqrt(q));
+  }
+  return value;
+}
+
 function estimateStress(model, layout, force, depth) {
   const xLimit = model.ringL / 2 + 60;
   const yLimit = model.ringW / 2 + 60;
@@ -2073,16 +2166,13 @@ function estimateStress(model, layout, force, depth) {
   const rows = 131;
   const field = new Float64Array(cols * rows);
   const coefficient = 3 * force * 1000 * depth ** 3 / (2 * Math.PI);
+  const depthSquared = depth ** 2;
   let peak = { value: -1, x: 0, y: 0, col: 0, row: 0 };
   for (let row = 0; row < rows; row++) {
     const y = yLimit * (1 - 2 * row / (rows - 1));
     for (let col = 0; col < cols; col++) {
       const x = xLimit * (2 * col / (cols - 1) - 1);
-      let value = 0;
-      for (const hole of layout.holes) {
-        const q = (x - hole.x) ** 2 + (y - hole.y) ** 2 + depth ** 2;
-        value += coefficient / (q * q * Math.sqrt(q));
-      }
+      const value = pointLoadStress(x,y,layout.holes,depthSquared,coefficient);
       field[row * cols + col] = value;
       if (value > peak.value) peak = { value, x, y, col, row };
     }
@@ -2179,6 +2269,7 @@ function renderStress(model, layout, result) {
   } else {
     $('probe-reading').textContent = '选择网格点，或定位到峰值。';
   }
+  drawStressPath(context,pos);
   const barX = width - 57;
   const barTop = 34;
   const barHeight = height - 80;
@@ -2221,6 +2312,7 @@ function queuePaint() {
         canvas.setAttribute('aria-label', '参数无效，暂无结果');
       }
       paintProfile();
+      paintStressPath();
       paintDepthMap();
     }
     if (!$('simulation').hidden) {
@@ -2230,7 +2322,7 @@ function queuePaint() {
       paintSensors();
     }
     if (!$('scenarios').hidden) paintTrialCompare();
-    if (!$('history').hidden) { renderTrace(); renderHold(); }
+    if (!$('history').hidden) { renderTrace(); renderHold(); paintRepeat(); }
   });
 }
 function refreshEstimate() {
@@ -2252,9 +2344,11 @@ function refreshModel() {
   feedback.hidden = !model.error;
   feedback.textContent = model.error ?? '';
   for (const id of ['save-csv', 'save-png', 'count', 'probe-peak']) $(id).disabled = Boolean(model.error);
+  $('path-pick').disabled = Boolean(model.error);
   $('run-simulation').disabled = running || Boolean(model.error);
 
   if (model.error) {
+    setPathPicking(null);
     activeModel = activeLayout = activeEstimate = null;
     updateBoltMeasurement();
     updateCaseSummary(null);
@@ -2656,6 +2750,10 @@ $('stress-canvas').addEventListener('click', event => {
   const fx = (event.clientX - rect.left - stressPlot.left) / stressPlot.width;
   const fy = (event.clientY - rect.top - stressPlot.top) / stressPlot.height;
   if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) {
+    if (pathPicking) {
+      pickStressPoint(fx,fy);
+      return;
+    }
     setProbe(Math.round(fx * (activeEstimate.cols - 1)), Math.round(fy * (activeEstimate.rows - 1)));
   }
 });
@@ -3248,6 +3346,165 @@ $('export-profile').addEventListener('click',() => {
     [distance,profile.crossValue,value,activeEstimate.depth,activeEstimate.force] :
     [profile.crossValue,distance,value,activeEstimate.depth,activeEstimate.force]);
   offerCsv('应力剖线-' + profileAxis,'x_mm,y_mm,stress_mpa,depth_mm,force_kn',rows);
+});
+
+const pathInputs = [['path-ax','path-ay'],['path-bx','path-by']];
+const pathCursor = $('path-cursor');
+let pathPicking = null;
+let pathCache;
+let pathChartFrame;
+
+function setPathPicking(endpoint) {
+  pathPicking = endpoint;
+  $('path-pick').setAttribute('aria-pressed',Boolean(endpoint));
+  $('path-pick').textContent = endpoint ? '取消选点' : '在图上选两点';
+  $('stress-canvas').toggleAttribute('data-picking',Boolean(endpoint));
+  $('stress-action').textContent = endpoint ? '在云图中选取 ' + endpoint + ' 点' : '点击截面读取网格点';
+}
+
+function writeStressPoint(index,coords) {
+  pathInputs[index].forEach((id,i) => { $(id).value = coords ? String(+coords[i].toFixed(6)) : ''; });
+}
+
+function pickStressPoint(fx,fy) {
+  const {xLimit,yLimit} = activeEstimate;
+  const coords = [Math.max(-xLimit,Math.min(xLimit,(2*fx-1)*xLimit)),Math.max(-yLimit,Math.min(yLimit,(1-2*fy)*yLimit))];
+  if (pathPicking==='A') {
+    writeStressPoint(0,coords);
+    writeStressPoint(1,null);
+    setPathPicking('B');
+  } else {
+    writeStressPoint(1,coords);
+    setPathPicking(null);
+  }
+  pathCursor.value = '0';
+  queuePaint();
+}
+
+function stressPath() {
+  const input = pathInputs.flat().map(id => $(id).value).join('|');
+  if (pathCache?.estimate===activeEstimate && pathCache?.input===input) return pathCache;
+  const result = {estimate:activeEstimate,input,points:[],samples:null};
+  pathCache = result;
+  if (!activeEstimate) return result;
+  const {xLimit,yLimit,depth,force} = activeEstimate;
+  result.points = pathInputs.map(([idX,idY]) => {
+    const x = readNumber(idX), y = readNumber(idY);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    if (Math.abs(x)>xLimit+1e-6 || Math.abs(y)>yLimit+1e-6) {
+      result.outside = true;
+      return null;
+    }
+    return [x,y];
+  });
+  const [a,b] = result.points;
+  if (!a || !b) return result;
+  const len = Math.hypot(b[0]-a[0],b[1]-a[1]);
+  if (len<1e-6) { result.coincident = true; return result; }
+  const coefficient = 3*force*1000*depth**3/(2*Math.PI);
+  const depthSquared = depth**2, samples = [];
+  let peak = 0;
+  for(let i=0;i<=120;i++) {
+    const t = i/120;
+    const x = i===120 ? b[0] : a[0]+t*(b[0]-a[0]);
+    const y = i===120 ? b[1] : a[1]+t*(b[1]-a[1]);
+    const stress = pointLoadStress(x,y,activeLayout.holes,depthSquared,coefficient);
+    samples.push([len*t,x,y,stress]);
+    if (stress>samples[peak][3]) peak = i;
+  }
+  Object.assign(result,{samples,peak,len,curve:samples.map(row=>[row[0],row[3]])});
+  return result;
+}
+
+function drawStressPath(context,project) {
+  const result = stressPath();
+  if (result.samples) {
+    const endpoints = result.points.map(project);
+    path(context,endpoints,{stroke:color('stage'),line:4,close:false});
+    path(context,endpoints,{stroke:color('signal'),line:2,close:false});
+    const [,x,y] = result.samples[Number(pathCursor.value)];
+    const [u,v] = project([x,y]);
+    context.fillStyle = color('sheet');
+    context.strokeStyle = color('mint-dark');
+    context.lineWidth = 2;
+    context.beginPath();
+    context.arc(u,v,4.6,0,Math.PI*2);
+    context.fill();
+    context.stroke();
+  }
+  result.points.forEach((point,i) => {
+    if (!point) return;
+    const [x,y] = project(point);
+    plotText(context,i===0?'A':'B',x+8,y-8,{fill:color('sheet')});
+  });
+}
+
+function paintStressPath() {
+  const result = stressPath();
+  const ready = Boolean(result.samples);
+  pathCursor.disabled = $('path-export').disabled = $('path-peak').disabled = !ready;
+  $('path-default').disabled = !activeModel;
+  $('path-jump').hidden = !ready || Boolean(pathPicking);
+  const note = !activeEstimate ? '请先填写有效水腔与孔位参数。' :
+    result.outside ? '端点应位于云图显示的矩形范围内。' :
+    result.coincident ? '请选择两个不同的位置。' :
+    ready ? '测线长 ' + decimal(result.len,2) + ' mm，采样峰值 ' + formatStress(result.samples[result.peak][3]) + ' MPa。' :
+    '键入坐标，或在上方云图依次选 A、B。';
+  if ($('path-note').textContent!==note) $('path-note').textContent = note;
+  if (!ready) {
+    pathChartFrame = null;
+    $('path-readout').textContent = '';
+    chart($('path-chart'),[],{message:'选择测线的两个端点'});
+    return;
+  }
+  const [s,x,y,value] = result.samples[Number(pathCursor.value)];
+  $('path-readout').textContent = '距离 ' + decimal(s,2) + ' mm · X ' + decimal(x,2) +
+    ' / Y ' + decimal(y,2) + ' mm · ' + formatStress(value) + ' MPa';
+  pathChartFrame = chart($('path-chart'),[{points:result.curve,tint:color('mint')}],
+    {xUnit:'距 A / mm',cursor:s,guides:[result.samples[result.peak][0]]});
+}
+
+$('path-pick').addEventListener('click',()=>{ setPathPicking(pathPicking?null:'A'); queuePaint(); });
+$('path-jump').addEventListener('click',()=>showTool(document.querySelector('[data-tool="path-title"]')));
+$('path-clear').addEventListener('click',()=>{
+  pathInputs.forEach((_,i)=>writeStressPoint(i,null));
+  setPathPicking(null);
+  queuePaint();
+});
+$('path-default').addEventListener('click',()=>{
+  flushModelRefresh();
+  if (!activeModel) return;
+  writeStressPoint(0,[-activeModel.length/2,-activeModel.width/2]);
+  writeStressPoint(1,[activeModel.length/2,activeModel.width/2]);
+  setPathPicking(null);
+  pathCursor.value = '0';
+  queuePaint();
+});
+for (const id of pathInputs.flat()) $(id).addEventListener('input',()=>{
+  setPathPicking(null);
+  pathCursor.value = '0';
+  queuePaint();
+});
+pathCursor.addEventListener('input',queuePaint);
+$('path-peak').addEventListener('click',()=>{
+  const result = stressPath();
+  if (result.samples) pathCursor.value = String(result.peak);
+  queuePaint();
+});
+$('path-chart').addEventListener('click',event=>{
+  if (!pathChartFrame) return;
+  const x = event.clientX-event.currentTarget.getBoundingClientRect().left;
+  const {left,right} = pathChartFrame;
+  pathCursor.value = String(Math.round(120*Math.max(0,Math.min(1,(x-left)/(right-left)))));
+  queuePaint();
+});
+$('path-export').addEventListener('click',()=>{
+  flushModelRefresh();
+  const result = stressPath();
+  if (!result.samples) return;
+  const {depth,force} = result.estimate;
+  offerCsv('双点应力测线','distance_mm,x_mm,y_mm,stress_mpa,depth_mm,force_kn',
+    result.samples.map(row=>[...row,depth,force]));
 });
 
 function currentProtocol() {
@@ -4284,6 +4541,182 @@ $('trace-example').addEventListener('click',()=>{
   installTrace(traceExample,'演示样例数据');
 });
 
+const repeatSources = {a:null,b:null};
+const repeatTickets = {a:0,b:0};
+const repeatCursor = $('repeat-cursor');
+let repeatResult;
+let repeatChartFrame;
+let repeatTime = null;
+let repeatPainted;
+let repeatView = 'pressure';
+const repeatViewButtons = [...document.querySelectorAll('[data-repeat-view]')];
+
+function comparePressure(first,second,alignOrigin) {
+  const offsetA = alignOrigin ? first[0][0] : 0;
+  const offsetB = alignOrigin ? second[0][0] : 0;
+  const a = offsetA ? first.map(([time,value])=>[time-offsetA,value]) : first;
+  const b = offsetB ? second.map(([time,value])=>[time-offsetB,value]) : second;
+  const start = Math.max(a[0][0],b[0][0]), end = Math.min(a.at(-1)[0],b.at(-1)[0]);
+  if (start>=end) return null;
+  const times = [start,end];
+  for (const points of [a,b]) for (const [time] of points) {
+    if (time>start && time<end) times.push(time);
+  }
+  times.sort((x,y)=>x-y);
+  const rows = [];
+  let previous, area = 0, peak = null;
+  for (const time of times) {
+    if (previous?.[0]===time) continue;
+    const p = interp(a,time), q = interp(b,time), difference = q-p;
+    const row = [time,p,q,difference];
+    rows.push(row);
+    if (!peak || Math.abs(difference)>Math.abs(peak[3])) peak = row;
+    if (previous) {
+      const before = previous[3], left = Math.abs(before), right = Math.abs(difference);
+      // If the difference crosses zero, integrate the two triangles separately.
+      const mean = before*difference<0 ? (left**2+right**2)/(2*(left+right)) : (left+right)/2;
+      area += (time-previous[0])*mean;
+    }
+    previous = row;
+  }
+  return {start,end,offsetA,offsetB,rows,peak,mae:area/(end-start),a,b,
+    plots:[1,2,3].map(column=>thinChart(rows.map(row=>[row[0],row[column]])))};
+}
+
+function refreshRepeat() {
+  const {a,b} = repeatSources;
+  repeatResult = a && b ? comparePressure(a.points,b.points,$('repeat-align').value==='origin') : null;
+  repeatTime = repeatResult?.start ?? null;
+  repeatCursor.value = '0';
+  for (const side of ['a','b']) {
+    const source = repeatSources[side];
+    $('repeat-source-'+side).textContent = side.toUpperCase()+' · '+(source ?
+      source.name+'（'+source.points.length+' 点）' : '未载入');
+  }
+  const ready = Boolean(repeatResult);
+  repeatCursor.disabled = $('repeat-export').disabled = $('repeat-peak').disabled = !ready;
+  $('repeat-overlap').textContent = ready ? decimal(repeatResult.end-repeatResult.start,3)+' s' : '—';
+  $('repeat-mae').textContent = ready ? formatStress(repeatResult.mae)+' MPa' : '—';
+  $('repeat-max').textContent = ready ? formatStress(Math.abs(repeatResult.peak[3]))+' MPa' : '—';
+  $('repeat-note').textContent = ready ?
+    '统计区间 '+decimal(repeatResult.start,3)+'–'+decimal(repeatResult.end,3)+' s。差值为 B − A。' :
+    a && b ? '两份数据没有共同覆盖的时段。请检查采集时间与对齐方式。' : '导入两份 CSV 后比较共同覆盖的时间段。';
+  queuePaint();
+}
+
+function setRepeatTime(time) {
+  const {start,end} = repeatResult;
+  repeatTime = Math.max(start,Math.min(time,end));
+  repeatCursor.value = String(Math.round((repeatTime-start)/(end-start)*1000));
+  queuePaint();
+}
+
+function repeatSeries(result) {
+  return [{points:result.plots[0],tint:color('mint')},
+    {points:result.plots[1],tint:color('data-secondary'),dash:[6,4]}];
+}
+
+function paintRepeat() {
+  const view = $('repeat-chart');
+  const {width,height} = view.getBoundingClientRect();
+  if (repeatPainted && repeatPainted.result===repeatResult && repeatPainted.time===repeatTime &&
+      repeatPainted.view===repeatView && repeatPainted.width===width &&
+      repeatPainted.height===height && repeatPainted.dpr===window.devicePixelRatio) return;
+  repeatPainted = {result:repeatResult,time:repeatTime,view:repeatView,width,height,dpr:window.devicePixelRatio};
+  if (!repeatResult) {
+    repeatChartFrame = null;
+    $('repeat-readout').textContent = '';
+    chart(view,[],{message:'等待两次采集的共同时间段'});
+    return;
+  }
+  const difference = repeatView==='difference';
+  const result = repeatResult;
+  const series = difference ? [
+    {points:result.plots[2],tint:color('mint')},
+    {points:[[result.start,0],[result.end,0]],tint:color('quiet'),dash:[4,4]},
+  ] : repeatSeries(result);
+  const extent = Math.abs(result.peak[3]) || .01;
+  view.setAttribute('aria-label',difference?'B 减 A 的压力差和公共时间游标':'两次采集的压力对照与公共时间游标');
+  const frame = chart(view,series,{xUnit:'共同时间 / s',yUnit:difference?'差值 / MPa':'MPa',
+    yExtent:difference ? [-extent,extent] : null,yDigits:difference ? 4 : 2});
+  repeatChartFrame = frame;
+  if (!frame) return;
+  const first = interp(result.a,repeatTime), second = interp(result.b,repeatTime);
+  const {ctx,project} = frame, [x] = project([repeatTime,0]);
+  path(ctx,[[x,29],[x,frame.height-26]],{stroke:color('quiet'),line:1,close:false});
+  const readings = difference ? [second-first] : [first,second];
+  readings.forEach((value,i)=>{
+    const [u,v] = project([repeatTime,value]);
+    ctx.beginPath();
+    ctx.arc(u,v,4,0,Math.PI*2);
+    ctx.fillStyle = series[i].tint;
+    ctx.fill();
+    ctx.strokeStyle = color('sheet');
+    ctx.stroke();
+  });
+  $('repeat-readout').textContent = decimal(repeatTime,3)+' s · A '+decimal(first,4)+
+    ' · B '+decimal(second,4)+' · 差 '+decimal(second-first,4)+' MPa';
+}
+
+function installRepeat(side,points,name) {
+  repeatSources[side] = {points,name};
+  refreshRepeat();
+}
+for (const side of ['a','b']) {
+  const input = $('repeat-file-'+side);
+  document.querySelector('[data-repeat-file="'+side+'"]').addEventListener('click',()=>input.click());
+  input.addEventListener('change',async()=>{
+    const file = input.files[0];
+    input.value = '';
+    if (!file) return;
+    const ticket = ++repeatTickets[side];
+    try {
+      if (file.size>5*1024*1024) throw new Error('文件不能大于 5 MB。');
+      const content = await file.text();
+      if (ticket!==repeatTickets[side]) return;
+      installRepeat(side,readTrace(content).points,file.name);
+    } catch(error) {
+      if (ticket===repeatTickets[side]) $('repeat-note').textContent = side.toUpperCase()+' 导入失败。'+error.message;
+    }
+  });
+}
+$('repeat-use-current').addEventListener('click',()=>{
+  if (!recordedTrace) { $('repeat-note').textContent = '请先在压力采集回放区载入数据。'; return; }
+  repeatTickets.a++;
+  installRepeat('a',recordedTrace.points,recordedTrace.source);
+});
+$('repeat-demo').addEventListener('click',()=>{
+  repeatTickets.a++; repeatTickets.b++;
+  repeatSources.a = {name:'演示 A',points:readTrace(traceExample).points};
+  repeatSources.b = {name:'演示 B',points:[[0,0],[25,1.96],[60,4.91],[85,4.95],[125,5.03],[160,4.89],[180,4.86],[220,1.61],[240,.035]]};
+  refreshRepeat();
+});
+$('repeat-align').addEventListener('change',refreshRepeat);
+for (const button of repeatViewButtons) button.addEventListener('click',()=>{
+  repeatView = button.dataset.repeatView;
+  applyAria(repeatViewButtons,'repeatView',repeatView);
+  $('repeat-legend').hidden = repeatView==='difference';
+  queuePaint();
+});
+repeatCursor.addEventListener('input',()=>{
+  if (!repeatResult) return;
+  const {start,end} = repeatResult;
+  setRepeatTime(start+(end-start)*Number(repeatCursor.value)/1000);
+});
+$('repeat-peak').addEventListener('click',()=>{if (repeatResult) setRepeatTime(repeatResult.peak[0]);});
+$('repeat-chart').addEventListener('click',event=>{
+  if (!repeatChartFrame || !repeatResult) return;
+  const x = event.clientX-event.currentTarget.getBoundingClientRect().left;
+  const {left,right} = repeatChartFrame, {start,end} = repeatResult;
+  setRepeatTime(start+(end-start)*(x-left)/(right-left));
+});
+$('repeat-export').addEventListener('click',()=>{
+  if (!repeatResult) return;
+  const {rows,offsetA,offsetB} = repeatResult;
+  offerCsv('两次压力采集对照','aligned_t_s,a_t_s,b_t_s,a_mpa,b_mpa,b_minus_a_mpa',
+    rows.map(([t,a,b,difference])=>[t,t+offsetA,t+offsetB,a,b,difference]));
+});
+
 let trialPair;
 function evaluateTrial(item) {
   const f=item.values;
@@ -4933,6 +5366,27 @@ function buildReview() {
     contents.push('<section><h2>采集复核</h2>'+reportTable(['项目','取值'],readings)+
       '<img alt="采集压力曲线及当前计划" src="'+reportPlot(series,'时间 / s','MPa')+'"></section>');
   }
+  const sectionPath = $('review-use-path').checked ? stressPath() : null;
+  if (sectionPath?.samples) {
+    const {points,samples,peak,len,curve,estimate} = sectionPath;
+    contents.push('<section><h2>双点应力测线</h2>'+reportTable(['项目','取值'],[
+      ['模型','Boussinesq 弹性半空间，装夹附加压应力幅值'],
+      ['A（X / Y）',points[0].map(value=>decimal(value,3)).join(' / ')+' mm'],
+      ['B（X / Y）',points[1].map(value=>decimal(value,3)).join(' / ')+' mm'],
+      ['设置',estimate.force+' kN 每孔，深度 '+estimate.depth+' mm，共 121 点'],
+      ['长度与采样峰值',decimal(len,3)+' mm / '+formatStress(samples[peak][3])+' MPa'],
+    ])+'<img alt="双点应力测线" src="'+reportPlot([{points:curve,tint:color('mint')}],'距 A / mm','MPa')+'"></section>');
+  }
+  if ($('review-use-repeat').checked && repeatResult) {
+    const {start,end,mae,peak} = repeatResult;
+    contents.push('<section><h2>两次压力采集对照</h2>'+reportTable(['项目','取值'],[
+      ['采集 A（实线）',repeatSources.a.name],['采集 B（虚线）',repeatSources.b.name],
+      ['时间对齐',$('repeat-align').selectedOptions[0].textContent],
+      ['统计区间',decimal(start,3)+' 至 '+decimal(end,3)+' s'],
+      ['时间加权平均绝对差',formatStress(mae)+' MPa'],
+      ['最大绝对差',formatStress(Math.abs(peak[3]))+' MPa，位于 '+decimal(peak[0],3)+' s'],
+    ])+'<img alt="两次压力采集对照" src="'+reportPlot(repeatSeries(repeatResult),'共同时间 / s','MPa')+'"></section>');
+  }
   if($('review-use-archive').checked) {
     const caseRow=archiveCatalog.find(row=>row.id===$('case').value);
     const archive=caseRow?.components[$('part').value];
@@ -5036,7 +5490,7 @@ window.addEventListener('resize', queuePaint, { passive: true });
 const observer = new ResizeObserver(queuePaint);
 for (const id of ['assembly-stage','stress-canvas','profile-chart','protocol-chart','trace-chart','gap-chart',
   'depth-section-canvas','rehearsal-canvas','sensor-map','response-chart','trial-compare-chart','study-chart',
-  'mesh-study-chart','hold-band-chart','omission-chart']) observer.observe($(id));
+  'mesh-study-chart','hold-band-chart','omission-chart','path-chart','repeat-chart']) observer.observe($(id));
 restoreDraft();
 refreshModel();
 showArchive();

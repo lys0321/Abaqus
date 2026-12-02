@@ -234,23 +234,55 @@ class StressRequest(StressGeometry):
     depth_mm: float = Field(ge=1, le=1000)
 
 
+def point_load_field(x, y, holes, force_kn, depth):
+    field = np.zeros(np.broadcast_shapes(np.shape(x), np.shape(y), np.shape(depth)))
+    coefficient = 3 * force_kn * 1000 * depth**3 / (2 * pi)
+    for hole in holes:
+        q = (x - hole.x_mm)**2 + (y - hole.y_mm)**2 + depth**2
+        field += coefficient / (q*q*np.sqrt(q))
+    return field
+
+
 def estimate(request):
     half_x = request.ring_length_mm / 2 if request.ring_length_mm is not None else max(abs(h.x_mm) for h in request.holes)
     half_y = request.ring_width_mm / 2 if request.ring_width_mm is not None else max(abs(h.y_mm) for h in request.holes)
     x = np.linspace(-half_x - GRID_PADDING_MM, half_x + GRID_PADDING_MM, GRID_COLUMNS)
     y = np.linspace(half_y + GRID_PADDING_MM, -half_y - GRID_PADDING_MM, GRID_ROWS)
-    field = np.zeros((GRID_ROWS, GRID_COLUMNS))
-    depth = request.depth_mm
-    coefficient = 3 * request.force_kn * 1000 * depth ** 3 / (2 * pi)
-    for hole in request.holes:
-        q = (x[None, :] - hole.x_mm)**2 + (y[:, None] - hole.y_mm)**2 + depth**2
-        field += coefficient / (q*q*np.sqrt(q))
+    field = point_load_field(x[None, :], y[:, None], request.holes, request.force_kn, request.depth_mm)
     row, col = np.unravel_index(field.argmax(), field.shape)
     return {
         "peak_mpa": float(field[row, col]),
         "peak_position_mm": {"x": float(x[col]), "y": float(y[row])},
         "grid": {"columns": GRID_COLUMNS, "rows": GRID_ROWS, "padding_mm": GRID_PADDING_MM,
                  "x_mm": [float(x[0]), float(x[-1])], "y_mm": [float(y[-1]), float(y[0])]},
+        "method": "boussinesq_elastic_halfspace",
+    }
+
+
+class StressPathRequest(StressRequest):
+    start_mm: tuple[Coordinate, Coordinate]
+    end_mm: tuple[Coordinate, Coordinate]
+
+    @model_validator(mode="after")
+    def validate_path(self):
+        if hypot(self.end_mm[0] - self.start_mm[0], self.end_mm[1] - self.start_mm[1]) < 1e-6:
+            raise ValueError("测线起点和终点须至少相距 0.000001 mm。")
+        return self
+
+
+def stress_path(request: StressPathRequest):
+    ax, ay = request.start_mm
+    bx, by = request.end_mm
+    length = hypot(bx - ax, by - ay)
+    x = np.linspace(ax, bx, 121)
+    y = np.linspace(ay, by, 121)
+    values = point_load_field(x, y, request.holes, request.force_kn, request.depth_mm)
+    peak_index = int(values.argmax())
+    return {
+        "length_mm": length, "force_kn": request.force_kn, "depth_mm": request.depth_mm,
+        "peak_index": peak_index, "peak_mpa": float(values[peak_index]),
+        "samples": [{"distance_mm": float(s), "x_mm": float(u), "y_mm": float(v), "stress_mpa": float(value)}
+                    for s, u, v, value in zip(np.linspace(0, length, 121), x, y, values)],
         "method": "boussinesq_elastic_halfspace",
     }
 

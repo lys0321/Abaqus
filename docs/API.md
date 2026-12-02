@@ -119,6 +119,18 @@
 
 该接口和应力估算使用相同的 Boussinesq 集中力叠加模型，可在无 Abaqus 的环境运行。
 
+## 双点测线
+
+`POST /api/stress/path`
+
+```json
+{"holes":[{"hole_id":"01","x_mm":0,"y_mm":0}],"force_kn":10,"depth_mm":50,"start_mm":[-60,0],"end_mm":[60,0]}
+```
+
+端点使用 X、Y 两个坐标，单位 mm。响应包含 `length_mm`、`force_kn`、`depth_mm`、`peak_index`、`peak_mpa`、`samples` 和 `method`。`samples` 沿 A 到 B 返回 121 个等距点，包含两端。每点有 `distance_mm`、`x_mm`、`y_mm` 和 `stress_mpa`。上例长度为 120 mm，峰值索引为 60（从 0 开始），采样峰值约为 1.909859 MPa。端点距离小于 0.000001 mm 时返回 HTTP 422。
+
+测线按 Boussinesq 点载模型在各坐标直接计算。页面离线版和接口使用同一公式。
+
 ## 提交前检查网格与加载
 
 `POST /api/simulation/preflight`
